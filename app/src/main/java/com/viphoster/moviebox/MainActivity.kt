@@ -1,4 +1,6 @@
 package com.viphoster.moviebox
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.TextButton
 
 import android.content.Context
@@ -388,7 +390,8 @@ fun CatalogScreen(
         }
 
         if (selectedCat == "Admin" && isAdmin) {
-            val tok = remember { SessionStore(context).getToken() ?: "" }
+            val ctx = LocalContext.current
+            val tok = remember { SessionStore(ctx).getToken() ?: "" }
             AdminPanel(token = tok, catalog = catalog, onRefresh = onRefresh)
         } else if (loading && catalog.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

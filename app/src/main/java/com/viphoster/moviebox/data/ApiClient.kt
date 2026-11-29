@@ -66,9 +66,9 @@ interface MovieBoxApi {
 object ApiClient {
     const val BASE_URL = "https://moviebox-cloud-1.onrender.com"
 
-    private val dnsCache = ConcurrentHashMap<String, List<InetAddress>>()
+    private val dnsCache: ConcurrentHashMap<String, List<InetAddress>> = ConcurrentHashMap()
 
-    private val dohFallbackDns = object : Dns {
+    private val dohFallbackDns: Dns = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
             try {
                 val sys = Dns.SYSTEM.lookup(hostname)
