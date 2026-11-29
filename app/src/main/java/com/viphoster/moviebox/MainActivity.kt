@@ -326,6 +326,7 @@ fun LoginScreen(loading: Boolean, onSuccess: (String) -> Unit) {
 
 @Composable
 fun CatalogScreen(
+    token: String,
     catalog: List<MediaItem>,
     isAdmin: Boolean,
     loading: Boolean,
@@ -390,9 +391,7 @@ fun CatalogScreen(
         }
 
         if (selectedCat == "Admin" && isAdmin) {
-            val ctx = LocalContext.current
-            val tok = remember { ctx.getSharedPreferences("moviebox_prefs", android.content.Context.MODE_PRIVATE).getString("token", "") ?: "" }
-            AdminPanel(token = tok, catalog = catalog, onRefresh = onRefresh)
+            AdminPanel(token = token, catalog = catalog, onRefresh = onRefresh)
         } else if (loading && catalog.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
@@ -534,6 +533,46 @@ fun MediaDetailScreen(
                                 )
                             }
                         }
+
+                    Spacer(Modifier.height(10.dp))
+                    val detailCtx = LocalContext.current
+                    val detailScope = rememberCoroutineScope()
+                    var trailerLoading by remember { mutableStateOf(false) }
+                    OutlinedButton(
+                        enabled = !trailerLoading,
+                        onClick = {
+                            val direct = listOfNotNull(item.trailerUrl, item.trailer)
+                                .firstOrNull { it.startsWith("http://") || it.startsWith("https://") }
+                            if (direct != null && !direct.contains("youtube.com") && !direct.contains("youtu.be")) {
+                                onPlay(direct, "${item.displayTitle()} (Trailer)")
+                            } else {
+                                detailScope.launch {
+                                    trailerLoading = true
+                                    try {
+                                        val tok = token
+                                        val res = ApiClient.api.getTrailer("Bearer $tok", item.id)
+                                        val url = (res["url"] ?: res["stream_url"] ?: res["trailer_url"])?.toString().orEmpty()
+                                        if (url.startsWith("http")) {
+                                            onPlay(url, "${item.displayTitle()} (Trailer)")
+                                        } else {
+                                            Toast.makeText(detailCtx, "Trailer stream unavailable", Toast.LENGTH_SHORT).show()
+                                        }
+                                    } catch (e: Exception) {
+                                        Toast.makeText(detailCtx, "Trailer error: ${e.message}", Toast.LENGTH_SHORT).show()
+                                    } finally {
+                                        trailerLoading = false
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (trailerLoading) "Loading..." else "Trailer", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     }
                     AsyncImage(
                         model = item.displayPoster(),

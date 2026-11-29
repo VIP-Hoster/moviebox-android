@@ -37,6 +37,8 @@ data class MediaItem(
     val year: String? = null,
     val category: String? = null,
     val overview: String? = null,
+    @SerializedName("trailer_url") val trailerUrl: String? = null,
+    @SerializedName("trailer") val trailer: String? = null,
     val description: String? = null,
     val poster: String? = null,
     val rating: String? = null,

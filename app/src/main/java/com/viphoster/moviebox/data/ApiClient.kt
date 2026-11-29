@@ -51,6 +51,12 @@ interface MovieBoxApi {
         @Body body: Map<String, Boolean>
     ): Map<String, Any>
 
+        @GET("/api/trailer/{itemId}")
+    suspend fun getTrailer(
+        @Header("Authorization") bearer: String,
+        @Path("itemId") itemId: String
+    ): Map<String, Any>
+
     @GET("/api/catalog")
     suspend fun getCatalog(@Header("Authorization") bearer: String): CatalogResponse
 
