@@ -1,4 +1,10 @@
 package com.viphoster.moviebox.data
+import org.json.JSONObject
+import okhttp3.Request
+import okhttp3.Dns
+import java.util.concurrent.ConcurrentHashMap
+import java.net.UnknownHostException
+import java.net.InetAddress
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -60,9 +66,71 @@ interface MovieBoxApi {
 object ApiClient {
     const val BASE_URL = "https://moviebox-cloud-1.onrender.com"
 
+    private val dnsCache = ConcurrentHashMap<String, List<InetAddress>>()
+
+    private val dohFallbackDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            try {
+                val sys = Dns.SYSTEM.lookup(hostname)
+                if (sys.isNotEmpty()) {
+                    dnsCache[hostname] = sys
+                    return sys
+                }
+            } catch (_: UnknownHostException) {
+            }
+
+            dnsCache[hostname]?.takeIf { it.isNotEmpty() }?.let { return it }
+
+            val bootstrapClient = OkHttpClient.Builder()
+        .dns(dohFallbackDns)
+                .connectTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .build()
+
+            val dohUrls = listOf(
+                "https://1.1.1.1/dns-query?name=$hostname&type=A",
+                "https://1.0.0.1/dns-query?name=$hostname&type=A",
+                "https://8.8.8.8/resolve?name=$hostname&type=A"
+            )
+
+            for (url in dohUrls) {
+                try {
+                    val req = Request.Builder()
+                        .url(url)
+                        .header("Accept", "application/dns-json")
+                        .build()
+                    bootstrapClient.newCall(req).execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            val body = resp.body?.string().orEmpty()
+                            val answers = JSONObject(body).optJSONArray("Answer")
+                            val resolved = mutableListOf<InetAddress>()
+                            if (answers != null) {
+                                for (i in 0 until answers.length()) {
+                                    val entry = answers.getJSONObject(i)
+                                    if (entry.optInt("type") == 1) {
+                                        val ip = entry.optString("data").trim()
+                                        if (ip.isNotEmpty()) {
+                                            resolved.add(InetAddress.getByName(ip))
+                                        }
+                                    }
+                                }
+                            }
+                            if (resolved.isNotEmpty()) {
+                                dnsCache[hostname] = resolved
+                                return resolved
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            throw UnknownHostException("Unable to resolve host \"$hostname\" via System or DoH")
+        }
+    }
+
     val okHttp: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(25, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
