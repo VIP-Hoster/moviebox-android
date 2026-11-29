@@ -391,7 +391,7 @@ fun CatalogScreen(
 
         if (selectedCat == "Admin" && isAdmin) {
             val ctx = LocalContext.current
-            val tok = remember { SessionStore(ctx).getToken() ?: "" }
+            val tok = remember { ctx.getSharedPreferences("moviebox_prefs", android.content.Context.MODE_PRIVATE).getString("token", "") ?: "" }
             AdminPanel(token = tok, catalog = catalog, onRefresh = onRefresh)
         } else if (loading && catalog.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

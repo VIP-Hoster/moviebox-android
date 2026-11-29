@@ -65,17 +65,6 @@ interface MovieBoxApi {
 
 object ApiClient {
     const val BASE_URL = "https://moviebox-cloud-1.onrender.com"
-
-    private val dnsCache: ConcurrentHashMap<String, List<InetAddress>> = ConcurrentHashMap()
-
-    private val dohFallbackDns: Dns = object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> {
-            try {
-                val sys = Dns.SYSTEM.lookup(hostname)
-                if (sys.isNotEmpty()) {
-                    dnsCache[hostname] = sys
-                    return sys
-                }
             } catch (_: UnknownHostException) {
             }
 
@@ -127,6 +116,17 @@ object ApiClient {
             throw UnknownHostException("Unable to resolve host \"$hostname\" via System or DoH")
         }
     }
+
+        private val dnsCache: ConcurrentHashMap<String, List<InetAddress>> = ConcurrentHashMap()
+
+    private val dohFallbackDns: Dns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            try {
+                val sys = Dns.SYSTEM.lookup(hostname)
+                if (sys.isNotEmpty()) {
+                    dnsCache[hostname] = sys
+                    return sys
+                }
 
     val okHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
