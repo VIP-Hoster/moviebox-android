@@ -180,6 +180,7 @@ fun MovieBoxApp() {
 
     CatalogScreen(
         catalog = catalog,
+        token = token,
         isAdmin = isAdmin,
         loading = loading,
         onRefresh = { scope.launch { loadAllData(token) } },
