@@ -337,8 +337,7 @@ fun CatalogScreen(
     var query by remember { mutableStateOf("") }
     var selectedCat by remember { mutableStateOf("All") }
     val tabs = remember(isAdmin) {
-        if (isAdmin) listOf("All", "Anime", "Movies", "Series", "18+", "Admin")
-        else listOf("All", "Anime", "Movies", "Series")
+        listOf("All", "Anime", "Movies", "Series")
     }
     val filtered = remember(catalog, query, selectedCat, isAdmin) {
         catalog.filter { item ->
@@ -390,9 +389,7 @@ fun CatalogScreen(
             }
         }
 
-        if (selectedCat == "Admin" && isAdmin) {
-            AdminPanel(token = token, catalog = catalog, onRefresh = onRefresh)
-        } else if (loading && catalog.isEmpty()) {
+        if (loading && catalog.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
             LazyVerticalGrid(
