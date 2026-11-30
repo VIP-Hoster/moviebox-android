@@ -546,7 +546,7 @@ fun MediaDetailScreen(
                                 detailScope.launch {
                                     trailerLoading = true
                                     try {
-                                        val tok = token
+                                        val tok = detailCtx.getSharedPreferences("mbx_prefs", android.content.Context.MODE_PRIVATE).getString("token", "") ?: ""
                                         val res = ApiClient.api.getTrailer("Bearer $tok", item.id)
                                         val url = (res["url"] ?: res["stream_url"] ?: res["trailer_url"])?.toString().orEmpty()
                                         if (url.startsWith("http")) {
