@@ -124,26 +124,6 @@ fun VideoPlayerScreen(
                     .build()
                 chain.proceed(req)
             }
-    LaunchedEffect(exoPlayer, savedStartMs) {
-        if (savedStartMs > 0L) {
-            exoPlayer.seekTo(savedStartMs)
-        }
-    }
-    LaunchedEffect(exoPlayer, fileId) {
-        while (true) {
-            delay(5_000L)
-            if (exoPlayer.isPlaying) {
-                val posSec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
-                val durSec = (exoPlayer.duration.coerceAtLeast(0L) / 1000L)
-                EpisodeProgressStore.savePlaybackProgress(
-                    context = context,
-                    episodeId = fileId,
-                    positionSeconds = posSec,
-                    durationSeconds = durSec
-                )
-            }
-        }
-    }
             .build()
 
         val dataSourceFactory = OkHttpDataSource.Factory(authClient)
@@ -164,6 +144,28 @@ fun VideoPlayerScreen(
                 prepare()
                 playWhenReady = true
             }
+    }
+
+    LaunchedEffect(exoPlayer, savedStartMs) {
+        if (savedStartMs > 0L) {
+            exoPlayer.seekTo(savedStartMs)
+        }
+    }
+
+    LaunchedEffect(exoPlayer, fileId) {
+        while (true) {
+            delay(5_000L)
+            if (exoPlayer.isPlaying) {
+                val posSec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
+                val durSec = (exoPlayer.duration.coerceAtLeast(0L) / 1000L)
+                EpisodeProgressStore.savePlaybackProgress(
+                    context = context,
+                    episodeId = fileId,
+                    positionSeconds = posSec,
+                    durationSeconds = durSec
+                )
+            }
+        }
     }
 
     DisposableEffect(Unit) {
