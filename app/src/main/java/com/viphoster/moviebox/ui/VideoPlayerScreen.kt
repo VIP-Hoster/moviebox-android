@@ -35,6 +35,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import android.os.Build
+import android.view.WindowManager
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.viphoster.moviebox.data.ApiClient
 import okhttp3.OkHttpClient
@@ -46,6 +50,16 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 private fun setLandscapeFullscreen(activity: Activity?, fullscreen: Boolean) {
+    val win = activity?.window ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val lp = win.attributes
+        lp.layoutInDisplayCutoutMode = if (fullscreen) {
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        } else {
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+        }
+        win.attributes = lp
+    }
     val act = activity ?: return
     val window = act.window ?: return
     val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -70,6 +84,7 @@ fun VideoPlayerScreen(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    var resizeModeIndex by remember { mutableStateOf(0) }
     var isFullscreen by remember { mutableStateOf(false) }
 
     val handleExit: () -> Unit = {
@@ -179,6 +194,11 @@ fun VideoPlayerScreen(
                 .weight(1f),
             contentAlignment = Alignment.Center
         ) {
+            val resizeModes = listOf(
+                AspectRatioFrameLayout.RESIZE_MODE_FIT,
+                AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                AspectRatioFrameLayout.RESIZE_MODE_FILL
+            )
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
@@ -189,26 +209,44 @@ fun VideoPlayerScreen(
                             isFullscreen = full
                             setLandscapeFullscreen(activity, full)
                         }
+                    
+                        resizeMode = resizeModes[resizeModeIndex]
                     }
+                },
+                update = { view ->
+                    view.resizeMode = resizeModes[resizeModeIndex]
                 },
                 modifier = Modifier.fillMaxSize()
             )
 
             if (isFullscreen) {
-                IconButton(
-                    onClick = {
-                        isFullscreen = false
-                        setLandscapeFullscreen(activity, false)
-                    },
+                Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
                 ) {
-                    Icon(
-                        Icons.Default.FullscreenExit,
-                        contentDescription = "Exit Fullscreen",
-                        tint = Color.White.copy(alpha = 0.85f)
-                    )
+                    IconButton(
+                        onClick = { resizeModeIndex = (resizeModeIndex + 1) % 3 }
+                    ) {
+                        Icon(
+                            Icons.Default.AspectRatio,
+                            contentDescription = "Aspect Ratio",
+                            tint = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            isFullscreen = false
+                            resizeModeIndex = 0
+                            setLandscapeFullscreen(activity, false)
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.FullscreenExit,
+                            contentDescription = "Exit Fullscreen",
+                            tint = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
                 }
             }
         }
