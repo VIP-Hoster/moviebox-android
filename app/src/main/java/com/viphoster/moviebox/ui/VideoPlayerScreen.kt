@@ -51,6 +51,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 private fun setLandscapeFullscreen(activity: Activity?, fullscreen: Boolean) {
     val win = activity?.window ?: return
+    WindowCompat.setDecorFitsSystemWindows(win, false)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         val lp = win.attributes
         lp.layoutInDisplayCutoutMode = if (fullscreen) {
@@ -145,7 +146,7 @@ fun VideoPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .then(if (isFullscreen) Modifier else Modifier.systemBarsPadding())
+            .then(if (isFullscreen) Modifier else Modifier.let { if (!isFullscreen) it.systemBarsPadding() else it })
     ) {
         if (!isFullscreen) {
             Row(
@@ -202,6 +203,7 @@ fun VideoPlayerScreen(
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
+                    fitsSystemWindows = false
                         player = exoPlayer
                         useController = true
                         setShowSubtitleButton(true)
