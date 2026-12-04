@@ -36,6 +36,8 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import android.os.Build
+import com.viphoster.moviebox.data.EpisodeProgressStore
+import kotlinx.coroutines.delay
 import android.view.WindowManager
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -88,6 +90,15 @@ fun VideoPlayerScreen(
     var resizeModeIndex by remember { mutableStateOf(0) }
     var isFullscreen by remember { mutableStateOf(false) }
 
+    val savedStartMs = remember(fileId) {
+        val saved = EpisodeProgressStore.getEpisode(context, fileId)
+        if (saved != null && !saved.watched && saved.positionSeconds > 0L) {
+            saved.positionSeconds * 1000L
+        } else {
+            0L
+        }
+    }
+
     val handleExit: () -> Unit = {
         if (isFullscreen) {
             isFullscreen = false
@@ -113,6 +124,26 @@ fun VideoPlayerScreen(
                     .build()
                 chain.proceed(req)
             }
+    LaunchedEffect(exoPlayer, savedStartMs) {
+        if (savedStartMs > 0L) {
+            exoPlayer.seekTo(savedStartMs)
+        }
+    }
+    LaunchedEffect(exoPlayer, fileId) {
+        while (true) {
+            delay(5_000L)
+            if (exoPlayer.isPlaying) {
+                val posSec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
+                val durSec = (exoPlayer.duration.coerceAtLeast(0L) / 1000L)
+                EpisodeProgressStore.savePlaybackProgress(
+                    context = context,
+                    episodeId = fileId,
+                    positionSeconds = posSec,
+                    durationSeconds = durSec
+                )
+            }
+        }
+    }
             .build()
 
         val dataSourceFactory = OkHttpDataSource.Factory(authClient)
@@ -137,6 +168,14 @@ fun VideoPlayerScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            val posSec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
+            val durSec = (exoPlayer.duration.coerceAtLeast(0L) / 1000L)
+            EpisodeProgressStore.savePlaybackProgress(
+                context = context,
+                episodeId = fileId,
+                positionSeconds = posSec,
+                durationSeconds = durSec
+            )
             setLandscapeFullscreen(activity, false)
             exoPlayer.release()
         }

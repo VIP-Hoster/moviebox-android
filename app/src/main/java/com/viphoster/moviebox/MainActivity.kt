@@ -54,6 +54,10 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.viphoster.moviebox.data.*
+import com.viphoster.moviebox.data.EpisodeProgressStore
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.material.icons.filled.Check
 import com.viphoster.moviebox.ui.VideoPlayerScreen
 import kotlinx.coroutines.launch
 
@@ -70,7 +74,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Color(0xFF0D1013),
                 surface = Color(0xFF151920),
-                primary = Color(0xFF2563EB)
+                primary = Color(0xFF2F5BEA)
             )) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0D1013)) {
                     MovieBoxApp()
@@ -457,7 +461,7 @@ fun MediaPosterCard(item: MediaItem, onClick: () -> Unit) {
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF2563EB).copy(alpha = 0.9f))
+                    .background(Color(0xFF2F5BEA).copy(alpha = 0.9f))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
@@ -610,9 +614,35 @@ fun MediaDetailScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
+                val detailCtx = LocalContext.current
+                var progressTick by remember { mutableIntStateOf(0) }
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    progressTick++
+                }
+                val eps = item.episodes ?: emptyList()
+                val progressMap = remember(item.id, eps, progressTick) {
+                    EpisodeProgressStore.getAll(detailCtx)
+                }
+                val watchedCount = remember(eps, progressMap) {
+                    eps.count { ep -> progressMap[ep.id]?.watched == true }
+                }
+                val currentEpisodeId = remember(eps, progressMap) {
+                    eps.firstOrNull { ep -> progressMap[ep.id]?.watched != true }?.id
+                }
+
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = onToggleWatched,
+                        onClick = {
+                            if (!isWatched && eps.isNotEmpty()) {
+                                EpisodeProgressStore.markAllEpisodesWatched(
+                                    context = detailCtx,
+                                    mediaId = item.id,
+                                    episodeIds = eps.map { it.id }
+                                )
+                                progressTick++
+                            }
+                            onToggleWatched()
+                        },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (isWatched) Color(0xFF166534).copy(alpha = 0.45f) else Color.Transparent
@@ -632,26 +662,105 @@ fun MediaDetailScreen(
             }
         }
 
-        val eps = item.episodes ?: emptyList()
         if (eps.isNotEmpty()) {
+            val headerFraction = (watchedCount.toFloat() / eps.size.toFloat()).coerceIn(0f, 1f)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text("EPISODES (${eps.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                Spacer(Modifier.height(8.dp))
-                eps.chunked(4).forEach { rowEps ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("EPISODES (${eps.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                    Text("$watchedCount of ${eps.size} watched", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF8A92A6))
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color(0xFF1B202C))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(headerFraction)
+                            .fillMaxHeight()
+                            .background(Color(0xFF2F5BEA))
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                eps.chunked(4).forEachIndexed { rowIdx, rowEps ->
                     Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowEps.forEachIndexed { idx, ep ->
-                            val label = ep.title ?: ep.name ?: "E${ep.episode ?: (idx + 1)}"
-                            OutlinedButton(
-                                onClick = { onPlay(ep.id, "${item.displayTitle()} - $label") },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            val epNumber = ep.episode ?: (rowIdx * 4 + idx + 1)
+                            val label = ep.title ?: ep.name ?: "E$epNumber"
+                            val epProg = progressMap[ep.id]
+                            val isEpWatched = epProg?.watched == true
+                            val isCurrent = !isEpWatched && ep.id == currentEpisodeId
+
+                            val tileBg = when {
+                                isCurrent -> Color(0xFF2F5BEA)
+                                isEpWatched -> Color(0xFF121620)
+                                else -> Color(0xFF171B24)
+                            }
+                            val tileTextColor = when {
+                                isCurrent -> Color(0xFFFFFFFF)
+                                isEpWatched -> Color(0xFF8A92A6)
+                                else -> Color(0xFFFFFFFF)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(tileBg)
+                                    .clickable { onPlay(ep.id, "${item.displayTitle()} - $label") }
+                            ) {
+                                Row(
+                                    modifier = Modifier.align(Alignment.Center),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "$epNumber",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = tileTextColor
+                                    )
+                                    if (isEpWatched) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Watched",
+                                            tint = Color(0xFF8A92A6),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                if (isCurrent) {
+                                    val currentFrac = (epProg?.progressFraction ?: 0f).coerceIn(0f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .background(Color.White.copy(alpha = 0.22f))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(currentFrac)
+                                                .fillMaxHeight()
+                                                .background(Color(0xFFFFFFFF))
+                                        )
+                                    }
+                                }
+                            }
                         }
                         repeat(4 - rowEps.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
+        }
         }
 
         if (recommended.isNotEmpty()) {
