@@ -667,7 +667,7 @@ fun MediaDetailScreen(
                                 border = BorderStroke(1.dp, if (isSelected) Color(0xFF4C74FF) else Color(0xFF262D3D))
                             ) {
                                 Text(
-                                    text = "Season $sNum ($sCount)",
+                                    text = "Season $sNum",
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
