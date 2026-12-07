@@ -663,14 +663,60 @@ fun MediaDetailScreen(
         }
 
         if (eps.isNotEmpty()) {
+            val seasons = remember(eps) {
+                eps.map { (it.season ?: 1).coerceAtLeast(1) }.distinct().sorted()
+            }
+            var selectedSeason by remember(item.id, seasons) {
+                mutableStateOf(seasons.firstOrNull() ?: 1)
+            }
+            val seasonEps = remember(eps, selectedSeason, seasons) {
+                if (seasons.size > 1) {
+                    eps.filter { (it.season ?: 1).coerceAtLeast(1) == selectedSeason }
+                        .sortedBy { it.episode ?: Int.MAX_VALUE }
+                } else {
+                    eps
+                }
+            }
             val headerFraction = (watchedCount.toFloat() / eps.size.toFloat()).coerceIn(0f, 1f)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (seasons.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        seasons.forEach { sNum ->
+                            val isSelected = sNum == selectedSeason
+                            val sCount = eps.count { (it.season ?: 1).coerceAtLeast(1) == sNum }
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedSeason = sNum },
+                                label = {
+                                    Text(
+                                        "Season $sNum ($sCount)",
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color(0xFF2F5BEA),
+                                    selectedLabelColor = Color.White,
+                                    containerColor = Color(0xFF161B26),
+                                    labelColor = Color(0xFF9AA3B8)
+                                )
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("EPISODES (${eps.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                    val epHeader = if (seasons.size > 1) "SEASON $selectedSeason EPISODES (${seasonEps.size})" else "EPISODES (${eps.size})"
+                    Text(epHeader, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
                     Text("$watchedCount of ${eps.size} watched", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF8A92A6))
                 }
                 Spacer(Modifier.height(6.dp))
@@ -689,7 +735,7 @@ fun MediaDetailScreen(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                eps.chunked(4).forEachIndexed { rowIdx, rowEps ->
+                seasonEps.chunked(4).forEachIndexed { rowIdx, rowEps ->
                     Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowEps.forEachIndexed { idx, ep ->
                             val epNumber = ep.episode ?: (rowIdx * 4 + idx + 1)
