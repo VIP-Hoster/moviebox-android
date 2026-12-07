@@ -55,10 +55,6 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.viphoster.moviebox.data.*
-import com.viphoster.moviebox.data.EpisodeProgressStore
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.Lifecycle
-import androidx.compose.material.icons.filled.Check
 import com.viphoster.moviebox.ui.VideoPlayerScreen
 import kotlinx.coroutines.launch
 
@@ -75,7 +71,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Color(0xFF0D1013),
                 surface = Color(0xFF151920),
-                primary = Color(0xFF2F5BEA)
+                primary = Color(0xFF2563EB)
             )) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0D1013)) {
                     MovieBoxApp()
@@ -400,20 +396,7 @@ fun CatalogScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             tabs.forEach { tab ->
-                Surface(
-                    onClick = { selectedSeason = sNum },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) Color(0xFF2F5BEA) else Color(0xFF161B26),
-                    border = BorderStroke(1.dp, if (isSelected) Color(0xFF4C74FF) else Color(0xFF262D3D))
-                ) {
-                    Text(
-                        text = "Season $sNum ($sCount)",
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else Color(0xFF9AA3B8)
-                    )
-                }
+                FilterChip(selected = selectedCat == tab, onClick = { selectedCat = tab }, label = { Text(tab, fontSize = 12.sp) })
             }
         }
 
@@ -475,7 +458,7 @@ fun MediaPosterCard(item: MediaItem, onClick: () -> Unit) {
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF2F5BEA).copy(alpha = 0.9f))
+                    .background(Color(0xFF2563EB).copy(alpha = 0.9f))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
@@ -628,35 +611,9 @@ fun MediaDetailScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
-                val detailCtx = LocalContext.current
-                var progressTick by remember { mutableIntStateOf(0) }
-                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-                    progressTick++
-                }
-                val eps = item.episodes ?: emptyList()
-                val progressMap = remember(item.id, eps, progressTick) {
-                    EpisodeProgressStore.getAll(detailCtx)
-                }
-                val watchedCount = remember(eps, progressMap) {
-                    eps.count { ep -> progressMap[ep.id]?.watched == true }
-                }
-                val currentEpisodeId = remember(eps, progressMap) {
-                    eps.firstOrNull { ep -> progressMap[ep.id]?.watched != true }?.id
-                }
-
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = {
-                            if (!isWatched && eps.isNotEmpty()) {
-                                EpisodeProgressStore.markAllEpisodesWatched(
-                                    context = detailCtx,
-                                    mediaId = item.id,
-                                    episodeIds = eps.map { it.id }
-                                )
-                                progressTick++
-                            }
-                            onToggleWatched()
-                        },
+                        onClick = onToggleWatched,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (isWatched) Color(0xFF166534).copy(alpha = 0.45f) else Color.Transparent
@@ -676,6 +633,7 @@ fun MediaDetailScreen(
             }
         }
 
+        val eps = item.episodes ?: emptyList()
         if (eps.isNotEmpty()) {
             val seasons = remember(eps) {
                 eps.map { (it.season ?: 1).coerceAtLeast(1) }.distinct().sorted()
@@ -691,7 +649,6 @@ fun MediaDetailScreen(
                     eps
                 }
             }
-            val headerFraction = (watchedCount.toFloat() / eps.size.toFloat()).coerceIn(0f, 1f)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 if (seasons.size > 1) {
                     Row(
@@ -703,124 +660,42 @@ fun MediaDetailScreen(
                         seasons.forEach { sNum ->
                             val isSelected = sNum == selectedSeason
                             val sCount = eps.count { (it.season ?: 1).coerceAtLeast(1) == sNum }
-                            FilterChip(
-                                selected = isSelected,
+                            Surface(
                                 onClick = { selectedSeason = sNum },
-                                label = {
-                                    Text(
-                                        "Season $sNum ($sCount)",
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF2F5BEA),
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color(0xFF161B26),
-                                    labelColor = Color(0xFF9AA3B8)
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) Color(0xFF2F5BEA) else Color(0xFF161B26),
+                                border = BorderStroke(1.dp, if (isSelected) Color(0xFF4C74FF) else Color(0xFF262D3D))
+                            ) {
+                                Text(
+                                    text = "Season $sNum ($sCount)",
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else Color(0xFF9AA3B8)
                                 )
-                            )
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val epHeader = if (seasons.size > 1) "SEASON $selectedSeason EPISODES (${seasonEps.size})" else "EPISODES (${eps.size})"
-                    Text(epHeader, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                    Text("$watchedCount of ${eps.size} watched", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF8A92A6))
-                }
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color(0xFF1B202C))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(headerFraction)
-                            .fillMaxHeight()
-                            .background(Color(0xFF2F5BEA))
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                seasonEps.chunked(4).forEachIndexed { rowIdx, rowEps ->
+                val epHeader = if (seasons.size > 1) "SEASON $selectedSeason EPISODES (${seasonEps.size})" else "EPISODES (${eps.size})"
+                Text(epHeader, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                Spacer(Modifier.height(8.dp))
+                seasonEps.chunked(4).forEach { rowEps ->
                     Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowEps.forEachIndexed { idx, ep ->
-                            val epNumber = ep.episode ?: (rowIdx * 4 + idx + 1)
-                            val label = ep.title ?: ep.name ?: "E$epNumber"
-                            val epProg = progressMap[ep.id]
-                            val isEpWatched = epProg?.watched == true
-                            val isCurrent = !isEpWatched && ep.id == currentEpisodeId
-
-                            val tileBg = when {
-                                isCurrent -> Color(0xFF2F5BEA)
-                                isEpWatched -> Color(0xFF121620)
-                                else -> Color(0xFF171B24)
-                            }
-                            val tileTextColor = when {
-                                isCurrent -> Color(0xFFFFFFFF)
-                                isEpWatched -> Color(0xFF8A92A6)
-                                else -> Color(0xFFFFFFFF)
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tileBg)
-                                    .clickable { onPlay(ep.id, "${item.displayTitle()} - $label") }
-                            ) {
-                                Row(
-                                    modifier = Modifier.align(Alignment.Center),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "$epNumber",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = tileTextColor
-                                    )
-                                    if (isEpWatched) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = "Watched",
-                                            tint = Color(0xFF8A92A6),
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-                                if (isCurrent) {
-                                    val currentFrac = (epProg?.progressFraction ?: 0f).coerceIn(0f, 1f)
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomStart)
-                                            .fillMaxWidth()
-                                            .height(4.dp)
-                                            .background(Color.White.copy(alpha = 0.22f))
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(currentFrac)
-                                                .fillMaxHeight()
-                                                .background(Color(0xFFFFFFFF))
-                                        )
-                                    }
-                                }
-                            }
+                            val label = ep.title ?: ep.name ?: "E${ep.episode ?: (idx + 1)}"
+                            OutlinedButton(
+                                onClick = { onPlay(ep.id, "${item.displayTitle()} - $label") },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         repeat(4 - rowEps.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-        }
         }
 
         if (recommended.isNotEmpty()) {
@@ -887,3 +762,152 @@ fun ProfileScreen(
 
 
 @Composable
+fun AdminPanel(
+    token: String,
+    catalog: List<MediaItem>,
+    onRefresh: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    val bearer = remember(token) { "Bearer $token" }
+
+    val list = remember(catalog, search) {
+        val q = search.trim()
+        if (q.isEmpty()) catalog
+        else catalog.filter { it.displayTitle().contains(q, ignoreCase = true) }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            ApiClient.api.adminSync(bearer)
+                            Toast.makeText(context, "Drive sync started", Toast.LENGTH_SHORT).show()
+                            onRefresh()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Sync error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        } finally { busy = false }
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Sync Drive", fontSize = 12.sp) }
+
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            ApiClient.api.adminPublicAll(bearer)
+                            Toast.makeText(context, "All items set Public", Toast.LENGTH_SHORT).show()
+                            onRefresh()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        } finally { busy = false }
+                    }
+                }
+            ) { Text("Public All", fontSize = 12.sp) }
+
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            ApiClient.api.adminPrivateAll(bearer)
+                            Toast.makeText(context, "All items set Private", Toast.LENGTH_SHORT).show()
+                            onRefresh()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        } finally { busy = false }
+                    }
+                }
+            ) { Text("Private All", fontSize = 12.sp) }
+        }
+
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            singleLine = true,
+            placeholder = { Text("Filter admin items (${catalog.size})...", fontSize = 13.sp) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+        )
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(list, key = { "adm_" + it.id }) { item ->
+                val isPub = item.public != false
+                val is18 = item.isAdult == true
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF151920))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.displayTitle(),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${item.category ?: "Media"} • ${if (isPub) "Public" else "Private"}${if (is18) " • 18+" else ""}",
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    FilterChip(
+                        selected = isPub,
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    ApiClient.api.setMediaVisibility(
+                                        bearer,
+                                        item.playableFileId(),
+                                        mapOf("public" to !isPub)
+                                    )
+                                    onRefresh()
+                                } catch (_: Exception) {}
+                            }
+                        },
+                        label = { Text(if (isPub) "Public" else "Private", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = is18,
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    ApiClient.api.setMediaAdult(
+                                        bearer,
+                                        item.playableFileId(),
+                                        mapOf("is_adult" to !is18)
+                                    )
+                                    onRefresh()
+                                } catch (_: Exception) {}
+                            }
+                        },
+                        label = { Text("18+", fontSize = 11.sp) }
+                    )
+                }
+            }
+        }
+    }
+}
