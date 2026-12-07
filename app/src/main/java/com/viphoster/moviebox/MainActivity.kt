@@ -14,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -399,7 +400,20 @@ fun CatalogScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             tabs.forEach { tab ->
-                FilterChip(selected = selectedCat == tab, onClick = { selectedCat = tab }, label = { Text(tab, fontSize = 12.sp) })
+                Surface(
+                    onClick = { selectedSeason = sNum },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) Color(0xFF2F5BEA) else Color(0xFF161B26),
+                    border = BorderStroke(1.dp, if (isSelected) Color(0xFF4C74FF) else Color(0xFF262D3D))
+                ) {
+                    Text(
+                        text = "Season $sNum ($sCount)",
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.White else Color(0xFF9AA3B8)
+                    )
+                }
             }
         }
 
