@@ -747,8 +747,11 @@ fun ProfileScreen(
             IconButton(onClick = onLogout) { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout", tint = Color(0xFFEF4444)) }
         }
         Spacer(Modifier.height(12.dp))
-        val pMgr = remember { AppUpdateManager(context) }
-        AppVersionSection(manager = pMgr, onUpdateFound = { availableUpdate = it })
+        val pCtx = LocalContext.current
+    val pMgr = remember { AppUpdateManager(pCtx) }
+    var profileUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    profileUpdate?.let { UpdateAvailableDialog(release = it, manager = pMgr, onDismiss = { profileUpdate = null }) }
+        AppVersionSection(manager = pMgr, onUpdateFound = { profileUpdate = it })
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Watching" to profile.watching.size, "Watched" to profile.watched.size, "Plan To Watch" to profile.planToWatch.size)
