@@ -1,0 +1,8 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "releaseDate": "2026-12-08",
+  "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
+  "notes": "Initial release with Season 1-5 tabs and in-app updater.",
+  "force": false
+}

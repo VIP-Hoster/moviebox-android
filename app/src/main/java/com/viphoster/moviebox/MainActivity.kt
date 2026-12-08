@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MovieBoxApp() {
     val context = LocalContext.current
+    val updateManager = remember { AppUpdateManager(context) }
+    var availableUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    LaunchedEffect(Unit) { updateManager.fetchLatestRelease().onSuccess { if (it.versionCode > updateManager.installedVersionCode()) availableUpdate = it } }
     val prefs = remember { context.getSharedPreferences("mbx_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
 
@@ -159,6 +162,7 @@ fun MovieBoxApp() {
 
     val isAdmin = me?.role == "admin"
 
+    availableUpdate?.let { UpdateAvailableDialog(release = it, manager = updateManager, onDismiss = { availableUpdate = null }) }
     if (showProfile) {
         ProfileScreen(
             me = me!!,
@@ -742,6 +746,9 @@ fun ProfileScreen(
             }
             IconButton(onClick = onLogout) { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout", tint = Color(0xFFEF4444)) }
         }
+        Spacer(Modifier.height(12.dp))
+        val pMgr = remember { AppUpdateManager(context) }
+        AppVersionSection(manager = pMgr, onUpdateFound = { availableUpdate = it })
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Watching" to profile.watching.size, "Watched" to profile.watched.size, "Plan To Watch" to profile.planToWatch.size)
