@@ -361,8 +361,14 @@ fun CatalogScreen(
                 "All" -> true
                 "18+" -> item.isAdult == true || item.category.equals("18+", true) || item.tags.orEmpty().any { it.equals("18+", true) }
                 "Anime" -> item.category.equals("Anime", true) || (item.tags?.any { it.equals("ANIME", true) } == true)
-                "Movies" -> item.category.equals("Movies", true) || (item.episodes.isNullOrEmpty() && item.isAdult != true)
-                "Series" -> item.category.equals("Series", true) || !item.episodes.isNullOrEmpty()
+                "Movies" -> {
+                    val isAnime = item.category.equals("Anime", true) || (item.tags?.any { it.equals("ANIME", true) } == true)
+                    !isAnime && (item.category.equals("Movies", true) || (item.episodes.isNullOrEmpty() && item.isAdult != true))
+                }
+                "Series" -> {
+                    val isAnime = item.category.equals("Anime", true) || (item.tags?.any { it.equals("ANIME", true) } == true)
+                    !isAnime && (item.category.equals("Series", true) || !item.episodes.isNullOrEmpty())
+                }
                 else -> true
             }
             val matchesQuery = query.isBlank() ||
