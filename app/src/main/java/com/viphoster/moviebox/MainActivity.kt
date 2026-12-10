@@ -754,8 +754,6 @@ fun MediaDetailScreen(
         }
             }
         }
-    }
-}
 
 @Composable
 fun ProfileScreen(
