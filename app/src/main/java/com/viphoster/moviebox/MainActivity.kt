@@ -609,9 +609,9 @@ fun MediaDetailScreen(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(34.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("PLAY", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                        Text("Trailer", fontSize = 12.sp)
                     }
                     }
                     AsyncImage(
@@ -637,9 +637,9 @@ fun MediaDetailScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("PLAY", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("PLAY", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -722,7 +722,7 @@ fun MediaDetailScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                                 modifier = Modifier.weight(1f)
-                            ) { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            ) { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White) }
                         }
                         repeat(4 - rowEps.size) { Spacer(Modifier.weight(1f)) }
                     }
