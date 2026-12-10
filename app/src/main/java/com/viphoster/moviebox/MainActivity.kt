@@ -1,6 +1,7 @@
 package com.viphoster.moviebox
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.TextButton
 
 import android.content.Context
@@ -28,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Person
@@ -521,10 +523,30 @@ fun MediaDetailScreen(
                 )
             )
             Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp)) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+                val hdrCtx = LocalContext.current
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
+                    ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+                    IconButton(
+                        onClick = {
+                            val yearPart = item.year?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+                            val shareBody = "Watch ${item.displayTitle()}$yearPart on MovieBox Cloud:\nhttps://moviebox-cloud-1.onrender.com"
+                            val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_SUBJECT, item.displayTitle())
+                                putExtra(android.content.Intent.EXTRA_TEXT, shareBody)
+                            }
+                            hdrCtx.startActivity(android.content.Intent.createChooser(sendIntent, "Share ${item.displayTitle()}"))
+                        },
+                        modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
+                    ) { Icon(Icons.Filled.Share, contentDescription = "Share", tint = Color.White, modifier = Modifier.size(19.dp)) }
+                }
 
                 Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -587,9 +609,9 @@ fun MediaDetailScreen(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(34.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (trailerLoading) "Loading..." else "Trailer", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+                        Spacer(Modifier.width(6.dp))
+                        Text("PLAY", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
                     }
                     }
                     AsyncImage(
@@ -709,15 +731,27 @@ fun MediaDetailScreen(
         }
 
         if (recommended.isNotEmpty()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("MORE LIKE THIS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+            Column(modifier = Modifier.padding(vertical = 14.dp)) {
+                Text(
+                    "MORE LIKE THIS",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
                 Spacer(Modifier.height(10.dp))
-                recommended.chunked(2).forEach { pair ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { rec -> Box(Modifier.weight(1f)) { MediaPosterCard(item = rec, onClick = { onOpenRecommended(rec) }) } }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(recommended, key = { it.id }) { rec ->
+                        Box(modifier = Modifier.width(114.dp)) {
+                            MediaPosterCard(item = rec, onClick = { onOpenRecommended(rec) })
+                        }
                     }
                 }
+            }
+        }
             }
         }
     }
