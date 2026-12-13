@@ -1,9 +1,9 @@
 {
   "versionCode": 1,
   "versionName": "1.0.0",
-  "releaseDate": "2026-12-08",
+  "releaseDate": "2026-12-13",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "Initial release with Season 1-5 tabs and in-app updater.",
+  "notes": "Updated detail screen UI, automatic poster fallback, Matroska stream seeking, and player retry controls.",
   "force": false,
-  "releaseTime": "22:00"
+  "releaseTime": "22:22"
 }
