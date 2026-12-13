@@ -52,7 +52,6 @@ data class MediaItem(
     fun displayOverview(): String = (overview ?: description ?: "").trim()
     fun displayPoster(): String? {
         val raw = poster?.trim() ?: return null
-        if (raw.isEmpty()) return null
         if (raw.startsWith("/api/poster?") && "url=" in raw) {
             val encoded = raw.substringAfter("url=").substringBefore("&")
             return try {
