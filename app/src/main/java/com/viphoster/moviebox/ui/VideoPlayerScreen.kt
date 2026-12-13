@@ -34,6 +34,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import android.os.Build
 import com.viphoster.moviebox.data.EpisodeProgressStore
@@ -111,7 +114,11 @@ fun VideoPlayerScreen(
 
     BackHandler { handleExit() }
 
-    val streamUrl = remember(fileId, token) {
+    var playerError by remember(fileId) { mutableStateOf<String?>(null) }
+    var isBuffering by remember(fileId) { mutableStateOf(true) }
+    var retryNonce by remember(fileId) { mutableStateOf(0) }
+
+    val streamUrl = remember(fileId, token, retryNonce) {
         val encodedTok = Uri.encode(token)
         "${ApiClient.BASE_URL}/stream/$fileId?token=$encodedTok"
     }
@@ -132,12 +139,14 @@ fun VideoPlayerScreen(
             .build()
             .apply {
                 addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        isBuffering = (state == Player.STATE_BUFFERING)
+                        if (state == Player.STATE_READY) playerError = null
+                    }
                     override fun onPlayerError(error: PlaybackException) {
-                        Toast.makeText(
-                            context,
-                            "Playback error: ${error.errorCodeName}",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        isBuffering = false
+                        val causeMsg = error.cause?.message?.take(120) ?: error.message ?: ""
+                        playerError = "${error.errorCodeName}: $causeMsg"
                     }
                 })
                 setMediaItem(ExoMediaItem.fromUri(streamUrl))

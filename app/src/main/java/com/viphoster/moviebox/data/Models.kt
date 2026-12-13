@@ -61,6 +61,11 @@ data class MediaItem(
                 ApiClient.BASE_URL + raw
             }
         }
+        if (raw.isBlank()) {
+            val qTitle = android.net.Uri.encode(displayTitle())
+            val qYear = year?.let { "&year=$it" } ?: ""
+            return "${ApiClient.BASE_URL}/api/poster?title=$qTitle$qYear"
+        }
         return if (raw.startsWith("/")) ApiClient.BASE_URL + raw else raw
     }
 
