@@ -818,6 +818,9 @@ fun MediaDetailScreen(
                 Spacer(Modifier.height(8.dp))
                 seasonEps.chunked(4).forEach { rowEps ->
                     Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val epCtx = androidx.compose.ui.platform.LocalContext.current
+                        val epProgressMap = remember(item.id) { com.viphoster.moviebox.data.EpisodeProgressStore.getAll(epCtx).filterValues { it.mediaId == item.id } }
+                        val activeEp = remember(item.episodes, epProgressMap) { val l = item.episodes ?: emptyList(); l.firstOrNull { val p = epProgressMap[it.id]; p != null && !p.watched && p.positionSeconds > 15L } ?: l.firstOrNull { epProgressMap[it.id]?.watched != true } ?: l.firstOrNull() }
                         rowEps.forEachIndexed { idx, ep ->
                             val rawLabel = ep.title ?: ep.name ?: "E${ep.episode ?: (idx + 1)}"
                             val isEpWatched = epProgressMap[ep.id]?.watched == true
