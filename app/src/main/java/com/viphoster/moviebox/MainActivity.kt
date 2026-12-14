@@ -643,6 +643,7 @@ fun MediaDetailScreen(
                         }
 
                     Spacer(Modifier.height(10.dp))
+
                 val detailCtx = LocalContext.current
                 val detailScope = rememberCoroutineScope()
                 var trailerLoading by remember { mutableStateOf(false) }
