@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.viphoster.moviebox.ui
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,8 +70,8 @@ fun CuratedHomeScreen(
     val featuredList = remember(visible) {
         val withPoster = visible.filter { !it.displayPoster().isNullOrBlank() }
             .sortedByDescending { it.displayRating() }
-        val shows = withPoster.filter { !it.episodes.isNullOrEmpty() || it.type.equals("series", true) || it.type.equals("anime", true) }.take(3)
-        val movies = withPoster.filter { it.episodes.isNullOrEmpty() && it.type.equals("movie", true) }.take(3)
+        val shows = withPoster.filter { !it.episodes.isNullOrEmpty() }.take(3)
+        val movies = withPoster.filter { it.episodes.isNullOrEmpty() }.take(3)
         val mixed = mutableListOf<MediaItem>()
         val maxLen = maxOf(shows.size, movies.size)
         for (i in 0 until maxLen) {
@@ -161,11 +162,7 @@ fun CuratedHomeScreen(
                             val firstEp = item.episodes?.firstOrNull()
                             val playId = firstEp?.id ?: item.fileId ?: item.id
                             val playLabel = if (firstEp != null) "${item.displayTitle()} - Episode ${firstEp.episode ?: 1}" else item.displayTitle()
-                            val typeLabel = when {
-                                item.type.equals("movie", true) -> "Movie"
-                                item.type.equals("anime", true) -> "Anime"
-                                else -> "Series"
-                            }
+                            val typeLabel = if (!item.episodes.isNullOrEmpty()) "Series" else "Movie"
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
