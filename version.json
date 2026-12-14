@@ -1,9 +1,9 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "releaseDate": "2026-12-14",
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "releaseDate": "2026-12-15",
+  "releaseTime": "00:19",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "Native 1:1 HD full-screen poster rendering without zoom stretch.",
-  "force": false,
-  "releaseTime": "22:15"
+  "notes": "\u2022 Redesigned 5-tab navigation (Home, Anime, Movies, Series, Library)\n\u2022 Curated Home hero banner, Continue Watching progress bars & Trending row\n\u2022 Dedicated Anime, Movies & Series tabs with genre/status filters\n\u2022 Library tracker with Watching, Plan to Watch & Watched counts",
+  "force": false
 }
