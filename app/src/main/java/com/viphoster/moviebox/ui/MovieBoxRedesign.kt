@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.viphoster.moviebox.data.EpisodeProgressStore
 import com.viphoster.moviebox.data.MediaItem
-import com.viphoster.moviebox.data.UserProfile
 
 val MbBg = Color(0xFF0B0F17)
 val MbSurface = Color(0xFF131A26)
@@ -314,18 +313,23 @@ fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
 }
 
 @Composable
-fun LibraryTabScreen(catalog: List<MediaItem>, profile: UserProfile?, onSelectItem: (MediaItem) -> Unit, onOpenSearch: () -> Unit) {
+fun LibraryTabScreen(
+    catalog: List<MediaItem>,
+    watchingIds: List<String>,
+    plannedIds: List<String>,
+    watchedIds: List<String>,
+    onSelectItem: (MediaItem) -> Unit,
+    onOpenSearch: () -> Unit
+) {
     val ctx = LocalContext.current
-    val allProgress = remember(catalog) { EpisodeProgressStore.getAll(ctx) }
+    val allProgress = remember(catalog) { EpisodeProgressStore.getAll(ctx).values.toList() }
     var selectedSegment by remember { mutableStateOf("Watching") }
-    val watchingIds = remember(profile, allProgress) {
-        (profile?.watching?.toSet() ?: emptySet()) + allProgress.values.filter { !it.watched && it.positionSeconds > 15L }.map { it.mediaId }.toSet()
+    val wSet = remember(watchingIds, allProgress) {
+        watchingIds.toSet() + allProgress.filter { !it.watched && it.positionSeconds > 15L }.map { it.mediaId }.toSet()
     }
-    val plannedIds = remember(profile) { (profile?.planToWatch ?: emptyList()).toSet() }
-    val watchedIds = remember(profile) { (profile?.watched ?: emptyList()).toSet() }
-    val watchingList = remember(catalog, watchingIds) { catalog.filter { it.id in watchingIds } }
-    val plannedList = remember(catalog, plannedIds) { catalog.filter { it.id in plannedIds } }
-    val watchedList = remember(catalog, watchedIds) { catalog.filter { it.id in watchedIds } }
+    val watchingList = remember(catalog, wSet) { catalog.filter { it.id in wSet } }
+    val plannedList = remember(catalog, plannedIds) { catalog.filter { it.id in plannedIds.toSet() } }
+    val watchedList = remember(catalog, watchedIds) { catalog.filter { it.id in watchedIds.toSet() } }
     val activeList = when (selectedSegment) { "Plan to Watch" -> plannedList; "Watched" -> watchedList; else -> watchingList }
 
     LazyVerticalGrid(
@@ -373,7 +377,7 @@ fun LibraryTabScreen(catalog: List<MediaItem>, profile: UserProfile?, onSelectIt
         }
         items(activeList, key = { it.id }) { item ->
             val col = activeList.indexOf(item) % 3
-            val prog = allProgress.values.firstOrNull { it.mediaId == item.id && !it.watched }
+            val prog = allProgress.firstOrNull { it.mediaId == item.id && !it.watched }
             val frac = if (prog != null && prog.durationSeconds > 0L) (prog.positionSeconds.toFloat() / prog.durationSeconds.toFloat()).coerceIn(0.1f, 0.95f) else if (selectedSegment == "Watching") 0.35f else 0f
             MbPosterGridCard(
                 item = item,
@@ -387,15 +391,19 @@ fun LibraryTabScreen(catalog: List<MediaItem>, profile: UserProfile?, onSelectIt
 
 @Composable
 fun MovieBoxMainShell(
+    token: String,
     catalog: List<MediaItem>,
-    profile: UserProfile?,
-    isLoading: Boolean,
     isAdmin: Boolean,
+    loading: Boolean,
+    watchingIds: List<String>,
+    watchedIds: List<String>,
+    planIds: List<String>,
     onRefresh: () -> Unit,
-    onSelectItem: (MediaItem) -> Unit,
-    onPlayItem: (MediaItem) -> Unit,
-    onToggleMyList: (MediaItem) -> Unit,
-    onOpenAdmin: (() -> Unit)? = null
+    onOpenProfile: () -> Unit,
+    onSelectMedia: (MediaItem) -> Unit,
+    onPlayMedia: (MediaItem, String, String) -> Unit,
+    onTogglePlan: (String) -> Unit,
+    content: @Composable (onOpenSearch: () -> Unit, onSelectTab: (MbTab) -> Unit) -> Unit
 ) {
     var activeTab by remember { mutableStateOf(MbTab.Home) }
     var searchOpen by remember { mutableStateOf(false) }
@@ -436,17 +444,14 @@ fun MovieBoxMainShell(
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                 when (activeTab) {
-                    MbTab.Home -> CuratedHomeScreen(
-                        catalog = catalog, profile = profile, isLoading = isLoading, isAdmin = isAdmin,
-                        onRefresh = onRefresh, onSelectItem = onSelectItem, onPlayItem = onPlayItem,
-                        onToggleMyList = onToggleMyList, onOpenSearch = { searchOpen = true },
-                        onSeeAllTrending = { activeTab = MbTab.Movies }, onSeeAllContinue = { activeTab = MbTab.Library },
-                        onOpenAdmin = onOpenAdmin
-                    )
-                    MbTab.Anime -> AnimeTabScreen(catalog, onSelectItem) { searchOpen = true }
-                    MbTab.Movies -> MoviesTabScreen(catalog, onSelectItem) { searchOpen = true }
-                    MbTab.Series -> SeriesTabScreen(catalog, onSelectItem, onPlayItem) { searchOpen = true }
-                    MbTab.Library -> LibraryTabScreen(catalog, profile, onSelectItem) { searchOpen = true }
+                    MbTab.Home -> content({ searchOpen = true }, { activeTab = it })
+                    MbTab.Anime -> AnimeTabScreen(catalog, onSelectMedia) { searchOpen = true }
+                    MbTab.Movies -> MoviesTabScreen(catalog, onSelectMedia) { searchOpen = true }
+                    MbTab.Series -> SeriesTabScreen(catalog, onSelectMedia, { m ->
+                        val ep = m.episodes?.firstOrNull()
+                        onPlayMedia(m, ep?.fileId ?: m.fileId ?: "", ep?.title ?: m.displayTitle())
+                    }) { searchOpen = true }
+                    MbTab.Library -> LibraryTabScreen(catalog, watchingIds, planIds, watchedIds, onSelectMedia) { searchOpen = true }
                 }
             }
         }
@@ -478,7 +483,7 @@ fun MovieBoxMainShell(
                 Spacer(Modifier.height(14.dp))
                 LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results, key = { "srch_${it.id}" }) { item ->
-                        MbPosterGridCard(item = item, onClick = { searchOpen = false; onSelectItem(item) })
+                        MbPosterGridCard(item = item, onClick = { searchOpen = false; onSelectMedia(item) })
                     }
                 }
             }
