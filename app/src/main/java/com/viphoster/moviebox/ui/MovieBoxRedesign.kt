@@ -42,6 +42,7 @@ val MbNavBg = Color(0xFF0F1520)
 val MbBorder = Color(0xFF1E2736)
 val MbAccent = Color(0xFF2F5BEA)
 val MbAccentLight = Color(0xFF8FACFF)
+val MbLightAccent = MbAccentLight
 val MbStar = Color(0xFFFFD166)
 val MbText = Color(0xFFFFFFFF)
 val MbMuted = Color(0xFF94A3B8)
