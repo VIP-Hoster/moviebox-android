@@ -1,9 +1,9 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
+  "versionCode": 8,
+  "versionName": "1.0.7",
   "releaseDate": "2026-12-15",
-  "releaseTime": "00:19",
+  "releaseTime": "00:50",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Redesigned 5-tab navigation (Home, Anime, Movies, Series, Library)\n\u2022 Curated Home hero banner, Continue Watching progress bars & Trending row\n\u2022 Dedicated Anime, Movies & Series tabs with genre/status filters\n\u2022 Library tracker with Watching, Plan to Watch & Watched counts",
+  "notes": "\u2022 Swipeable Featured carousel on Home showcasing both top Shows and Movies\n\u2022 Smooth right-to-left paging with auto-advance and active dot indicators\n\u2022 Instant Play and + My List actions on every featured slide",
   "force": false
 }

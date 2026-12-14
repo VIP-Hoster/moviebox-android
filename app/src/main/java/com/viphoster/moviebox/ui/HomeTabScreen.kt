@@ -9,6 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -62,10 +65,18 @@ fun CuratedHomeScreen(
         catalog.filter { isAdmin || (it.public != false && it.isAdult != true) }
     }
 
-    val featured = remember(visible) {
-        visible.filter { !it.displayPoster().isNullOrBlank() }
-            .maxByOrNull { it.displayRating() }
-            ?: visible.firstOrNull()
+    val featuredList = remember(visible) {
+        val withPoster = visible.filter { !it.displayPoster().isNullOrBlank() }
+            .sortedByDescending { it.displayRating() }
+        val shows = withPoster.filter { !it.episodes.isNullOrEmpty() || it.type.equals("series", true) || it.type.equals("anime", true) }.take(3)
+        val movies = withPoster.filter { it.episodes.isNullOrEmpty() && it.type.equals("movie", true) }.take(3)
+        val mixed = mutableListOf<MediaItem>()
+        val maxLen = maxOf(shows.size, movies.size)
+        for (i in 0 until maxLen) {
+            if (i < shows.size) mixed.add(shows[i])
+            if (i < movies.size) mixed.add(movies[i])
+        }
+        (mixed.ifEmpty { withPoster.take(6) }).distinctBy { it.id }.take(6)
     }
 
     val continueItems = remember(visible) {
@@ -122,85 +133,154 @@ fun CuratedHomeScreen(
             }
 
             item {
-                if (loading && featured == null) {
+                if (loading && featuredList.isEmpty()) {
                     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(270.dp).clip(RoundedCornerShape(20.dp)).background(MbSurface))
-                } else if (featured != null) {
-                    val inList = planIds.contains(featured.id)
-                    val firstEp = featured.episodes?.firstOrNull()
-                    val playId = firstEp?.id ?: featured.fileId ?: featured.id
-                    val playLabel = if (firstEp != null) "${featured.displayTitle()} - Episode ${firstEp.episode ?: 1}" else featured.displayTitle()
-
-                    Box(
-                        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(270.dp)
-                            .clip(RoundedCornerShape(20.dp)).background(MbSurface)
-                            .border(1.dp, MbBorder, RoundedCornerShape(20.dp))
-                            .clickable { onSelectMedia(featured) }
-                    ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(ctx).data(featured.displayPoster()).crossfade(300).build(),
-                            contentDescription = featured.displayTitle(),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(
-                                    0.0f to MbBg.copy(alpha = 0.15f),
-                                    0.45f to MbBg.copy(alpha = 0.55f),
-                                    1.0f to MbBg.copy(alpha = 0.96f)
-                                )
-                            )
-                        )
-                        Column(
-                            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
-                        ) {
+                } else if (featuredList.isNotEmpty()) {
+                    val pagerState = rememberPagerState(pageCount = { featuredList.size })
+                    LaunchedEffect(featuredList.size, pagerState.isScrollInProgress) {
+                        if (featuredList.size > 1 && !pagerState.isScrollInProgress) {
+                            while (true) {
+                                delay(5000L)
+                                if (!pagerState.isScrollInProgress) {
+                                    val next = (pagerState.currentPage + 1) % featuredList.size
+                                    pagerState.animateScrollToPage(next)
+                                }
+                            }
+                        }
+                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalPager(
+                            state = pagerState,
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            pageSpacing = 12.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { page ->
+                            val item = featuredList[page]
+                            val inList = planIds.contains(item.id)
+                            val firstEp = item.episodes?.firstOrNull()
+                            val playId = firstEp?.id ?: item.fileId ?: item.id
+                            val playLabel = if (firstEp != null) "${item.displayTitle()} - Episode ${firstEp.episode ?: 1}" else item.displayTitle()
+                            val typeLabel = when {
+                                item.type.equals("movie", true) -> "Movie"
+                                item.type.equals("anime", true) -> "Anime"
+                                else -> "Series"
+                            }
                             Box(
-                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(MbAccent)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(270.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(MbSurface)
+                                    .border(1.dp, MbBorder, RoundedCornerShape(20.dp))
+                                    .clickable { onSelectMedia(item) }
                             ) {
-                                Text("FEATURED", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color.White, letterSpacing = 0.8.sp)
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = featured.displayTitle(),
-                                fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = MbText,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val typeLabel = if (featured.category.equals("Anime", true)) "Anime" else if (!featured.episodes.isNullOrEmpty()) "Series" else "Movie"
-                                Text("${featured.year ?: ""} · $typeLabel · ", fontFamily = MbFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = MbMuted)
-                                if (featured.displayRating() > 0.0) {
-                                    Text("★ ${"%.1f".format(featured.displayRating())}", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MbStar)
+                                AsyncImage(
+                                    model = ImageRequest.Builder(ctx).data(item.displayPoster()).crossfade(300).build(),
+                                    contentDescription = item.displayTitle(),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier.fillMaxSize().background(
+                                        Brush.verticalGradient(
+                                            0.0f to MbBg.copy(alpha = 0.15f),
+                                            0.45f to MbBg.copy(alpha = 0.55f),
+                                            1.0f to MbBg.copy(alpha = 0.96f)
+                                        )
+                                    )
+                                )
+                                Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(MbAccent)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            "FEATURED • ${typeLabel.uppercase()}",
+                                            fontFamily = MbFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = Color.White,
+                                            letterSpacing = 0.8.sp
+                                        )
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = item.displayTitle(),
+                                        fontFamily = MbFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 26.sp,
+                                        color = MbText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            "${item.year ?: ""} • $typeLabel",
+                                            fontFamily = MbFont,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = MbMuted
+                                        )
+                                        if (item.displayRating() > 0.0) {
+                                            Text(
+                                                " • ★ ${"%.1f".format(item.displayRating())}",
+                                                fontFamily = MbFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                                color = MbStar
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(12.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Button(
+                                            onClick = { onPlayMedia(item, playId, playLabel) },
+                                            colors = ButtonDefaults.buttonColors(containerColor = MbAccent, contentColor = Color.White),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.defaultMinSize(minWidth = 112.dp, minHeight = 44.dp)
+                                        ) {
+                                            Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Play", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onTogglePlan(item.id) },
+                                            border = BorderStroke(1.dp, MbText.copy(alpha = 0.45f)),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = MbBg.copy(alpha = 0.45f), contentColor = MbText),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.defaultMinSize(minWidth = 116.dp, minHeight = 44.dp)
+                                        ) {
+                                            Text(if (inList) "✓ My List" else "+ My List", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MbText)
+                                        }
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = { onPlayMedia(featured, playId, playLabel) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = MbAccent, contentColor = Color.White),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.defaultMinSize(minWidth = 112.dp, minHeight = 44.dp)
-                                ) {
-                                    Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Play", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
-                                }
-                                OutlinedButton(
-                                    onClick = { onTogglePlan(featured.id) },
-                                    border = BorderStroke(1.dp, MbText.copy(alpha = 0.45f)),
-                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = MbBg.copy(alpha = 0.45f), contentColor = MbText),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.defaultMinSize(minWidth = 116.dp, minHeight = 44.dp)
-                                ) {
-                                    Text(if (inList) "✓ My List" else "+ My List", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MbText)
+                        }
+                        if (featuredList.size > 1) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                repeat(featuredList.size) { idx ->
+                                    val active = pagerState.currentPage == idx
+                                    Box(
+                                        modifier = Modifier
+                                            .height(6.dp)
+                                            .width(if (active) 20.dp else 6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (active) MbAccent else MbMuted.copy(alpha = 0.4f))
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-
             if (continueItems.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(20.dp))
