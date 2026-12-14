@@ -1,4 +1,13 @@
 package com.viphoster.moviebox
+import coil.size.Size
+import coil.request.ImageRequest
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -522,6 +531,8 @@ fun MediaDetailScreen(
     onTogglePlan: () -> Unit,
     onOpenRecommended: (MediaItem) -> Unit
 ) {
+    var showFullPoster by remember { mutableStateOf(false) }
+
     BackHandler { onBack() }
     val scrollState = rememberScrollState()
     LaunchedEffect(item.id) { scrollState.scrollTo(0) }
@@ -648,12 +659,15 @@ fun MediaDetailScreen(
                         model = item.displayPoster(),
                         contentDescription = item.displayTitle(),
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
+                        modifier = Modifier.clickable { showFullPoster = true }
                             .width(104.dp)
                             .aspectRatio(2f / 3f)
                             .clip(RoundedCornerShape(10.dp))
                             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
                     )
+    if (showFullPoster && !item.poster.isNullOrBlank()) {
+        FullScreenPosterDialog(item.poster!!, item.title.orEmpty()) { showFullPoster = false }
+    }
                 }
 
                 if (item.displayOverview().isNotBlank()) {
@@ -985,6 +999,47 @@ fun AdminPanel(
                         label = { Text("18+", fontSize = 11.sp) }
                     )
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun FullScreenPosterDialog(posterUrl: String, title: String, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val state = rememberTransformableState { z, p, _ ->
+        scale = (scale * z).coerceIn(1f, 5f)
+        offset = if (scale > 1f) offset + p else Offset.Zero
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.96f))
+                .clickable { if (scale <= 1.05f) onDismiss() }
+                .transformable(state),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(ctx).data(posterUrl).size(Size.ORIGINAL).crossfade(true).build(),
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+                    .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
             }
         }
     }

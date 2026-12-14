@@ -1,9 +1,9 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
+  "versionCode": 4,
+  "versionName": "1.0.3",
   "releaseDate": "2026-12-14",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "Hide pull-to-refresh indicator when idle and fix Iron Man sequel titles and posters.",
+  "notes": "HD posters + full-screen zoomable poster viewer.",
   "force": false,
-  "releaseTime": "08:52"
+  "releaseTime": "21:15"
 }
