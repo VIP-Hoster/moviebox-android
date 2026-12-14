@@ -87,8 +87,8 @@ fun MbHeaderBar(title: String, onOpenSearch: () -> Unit, isBrandTitle: Boolean =
 }
 
 @Composable
-fun MbRatingBadge(rating: Double?, modifier: Modifier = Modifier) {
-    if (rating == null || rating <= 0.0) return
+fun MbRatingBadge(rating: Double, modifier: Modifier = Modifier) {
+    if (rating <= 0.0) return
     Row(
         modifier = modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xD90B0F17)).padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -129,8 +129,8 @@ fun MbPosterGridCard(item: MediaItem, onClick: () -> Unit, showEpisodePill: Bool
                 .background(Brush.verticalGradient(listOf(Color(0xFF1A2942), Color(0xFF0F172A))))
                 .border(1.dp, MbBorder, RoundedCornerShape(14.dp))
         ) {
-            AsyncImage(model = item.posterUrl, contentDescription = item.displayTitle(), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            MbRatingBadge(rating = item.rating, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
+            AsyncImage(model = item.displayPoster(), contentDescription = item.displayTitle(), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            MbRatingBadge(rating = item.displayRating(), modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
             if (showEpisodePill && epCount > 1) {
                 Box(modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(MbAccent).padding(horizontal = 8.dp, vertical = 3.dp)) {
                     Text("$epCount Eps", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MbText)
@@ -155,12 +155,12 @@ fun MbPosterGridCard(item: MediaItem, onClick: () -> Unit, showEpisodePill: Bool
 fun AnimeTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit, onOpenSearch: () -> Unit) {
     var selectedFilter by remember { mutableStateOf("All") }
     val animeItems = remember(catalog) {
-        catalog.filter { it.type.equals("anime", true) || it.category?.contains("anime", true) == true }
+        catalog.filter { it.category?.contains("anime", true) == true }
     }
     val filtered = remember(animeItems, selectedFilter) {
         when (selectedFilter) {
-            "Ongoing" -> animeItems.filter { it.status?.contains("ongoing", true) == true }
-            "Completed" -> animeItems.filter { it.status?.contains("completed", true) == true || it.status?.contains("ended", true) == true }
+            "Ongoing" -> animeItems.filter { it.tags?.any { g -> g.contains("ongoing", true) } == true }
+            "Completed" -> animeItems.filter { it.tags?.any { g -> g.contains("completed", true) || g.contains("ended", true) } == true }
             "Movies" -> animeItems.filter { (it.episodes?.size ?: 0) <= 1 }
             else -> animeItems
         }
@@ -195,17 +195,17 @@ fun AnimeTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit, 
 fun MoviesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit, onOpenSearch: () -> Unit) {
     var selectedGenre by remember { mutableStateOf("All") }
     val movies = remember(catalog) {
-        catalog.filter { it.type.equals("movie", true) && !it.type.equals("anime", true) }
+        catalog.filter { (it.category?.contains("movie", true) == true || (it.episodes.isNullOrEmpty() && it.category?.contains("anime", true) != true && it.category?.contains("series", true) != true)) }
     }
     val filtered = remember(movies, selectedGenre) {
         if (selectedGenre == "All") movies
         else movies.filter { m ->
-            m.genres?.any { it.contains(selectedGenre, true) } == true ||
+            m.tags?.any { it.contains(selectedGenre, true) } == true ||
                 m.category?.contains(selectedGenre, true) == true ||
                 m.displayOverview().contains(selectedGenre, true)
         }
     }
-    val topRated = remember(filtered) { filtered.sortedByDescending { it.rating ?: 0.0 }.take(10) }
+    val topRated = remember(filtered) { filtered.sortedByDescending { it.displayRating() }.take(10) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize().background(MbBg),
@@ -250,13 +250,13 @@ fun MoviesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
 fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit, onPlayItem: (MediaItem) -> Unit, onOpenSearch: () -> Unit) {
     var selectedFilter by remember { mutableStateOf("All") }
     val seriesItems = remember(catalog) {
-        catalog.filter { (it.type.equals("series", true) || it.type.equals("tv", true) || (it.episodes?.size ?: 0) > 1) && !it.type.equals("anime", true) }
+        catalog.filter { (it.category?.contains("series", true) == true || it.category?.contains("tv", true) == true || (it.episodes?.size ?: 0) > 1) && it.category?.contains("anime", true) != true }
     }
     val filtered = remember(seriesItems, selectedFilter) {
         when (selectedFilter) {
-            "Korean" -> seriesItems.filter { it.category?.contains("korean", true) == true || it.genres?.any { g -> g.contains("korean", true) } == true }
+            "Korean" -> seriesItems.filter { it.category?.contains("korean", true) == true || it.tags?.any { g -> g.contains("korean", true) } == true }
             "Western" -> seriesItems.filter { it.category?.contains("western", true) == true || it.category?.contains("english", true) == true }
-            "Ongoing" -> seriesItems.filter { it.status?.contains("ongoing", true) == true }
+            "Ongoing" -> seriesItems.filter { it.tags?.any { g -> g.contains("ongoing", true) } == true }
             else -> seriesItems
         }
     }
@@ -273,7 +273,7 @@ fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
         }
         items(filtered, key = { it.id }) { item ->
             val epCount = item.episodes?.size ?: 0
-            val genreLabel = item.genres?.take(2)?.joinToString(" · ")?.takeIf { it.isNotBlank() } ?: item.category?.replaceFirstChar { it.uppercase() } ?: "Series"
+            val genreLabel = item.tags?.take(2)?.joinToString(" · ")?.takeIf { it.isNotBlank() } ?: item.category?.replaceFirstChar { it.uppercase() } ?: "Series"
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).mbPressScale().clickable { onSelectItem(item) },
                 verticalAlignment = Alignment.CenterVertically
@@ -282,7 +282,7 @@ fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
                     modifier = Modifier.width(78.dp).height(108.dp).clip(RoundedCornerShape(12.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFF1A2942), Color(0xFF0F172A)))).border(1.dp, MbBorder, RoundedCornerShape(12.dp))
                 ) {
-                    AsyncImage(model = item.posterUrl, contentDescription = item.displayTitle(), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    AsyncImage(model = item.displayPoster(), contentDescription = item.displayTitle(), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -291,11 +291,11 @@ fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val meta = buildList { if (!item.year.isNullOrBlank()) add(item.year!!); if (epCount > 0) add("$epCount Eps") }.joinToString(" · ")
                         if (meta.isNotEmpty()) Text(meta, fontFamily = MbFont, fontSize = 12.sp, color = MbMuted)
-                        if (item.rating != null && item.rating!! > 0.0) {
+                        if (item.displayRating() > 0.0) {
                             if (meta.isNotEmpty()) Text(" · ", color = MbMuted, fontSize = 12.sp)
                             Icon(Icons.Default.Star, contentDescription = null, tint = MbStar, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(3.dp))
-                            Text(String.format("%.1f", item.rating), fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MbStar)
+                            Text(String.format("%.1f", item.displayRating()), fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MbStar)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -449,7 +449,7 @@ fun MovieBoxMainShell(
                     MbTab.Movies -> MoviesTabScreen(catalog, onSelectMedia) { searchOpen = true }
                     MbTab.Series -> SeriesTabScreen(catalog, onSelectMedia, { m ->
                         val ep = m.episodes?.firstOrNull()
-                        onPlayMedia(m, ep?.fileId ?: m.fileId ?: "", ep?.title ?: m.displayTitle())
+                        onPlayMedia(m, ep?.id ?: m.playableFileId(), ep?.title ?: m.displayTitle())
                     }) { searchOpen = true }
                     MbTab.Library -> LibraryTabScreen(catalog, watchingIds, planIds, watchedIds, onSelectMedia) { searchOpen = true }
                 }
