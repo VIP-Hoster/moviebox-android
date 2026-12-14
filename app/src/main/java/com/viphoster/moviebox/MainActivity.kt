@@ -1044,7 +1044,7 @@ fun FullScreenPosterDialog(posterUrl: String, title: String, onDismiss: () -> Un
                     })
                     .build(),
                 contentDescription = title,
-                contentScale = if (isPortraitPoster && scale <= 1.05f) ContentScale.Crop else ContentScale.Fit,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer(
