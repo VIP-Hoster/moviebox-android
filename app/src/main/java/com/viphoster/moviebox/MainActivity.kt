@@ -643,81 +643,6 @@ fun MediaDetailScreen(
                         }
 
                     Spacer(Modifier.height(10.dp))
-                    val detailCtx = LocalContext.current
-                    val detailScope = rememberCoroutineScope()
-                    var trailerLoading by remember { mutableStateOf(false) }
-                    OutlinedButton(
-                        enabled = !trailerLoading,
-                        onClick = {
-                            val direct = listOfNotNull(item.trailerUrl, item.trailer)
-                                .firstOrNull { it.startsWith("http://") || it.startsWith("https://") }
-                            if (direct != null && !direct.contains("youtube.com") && !direct.contains("youtu.be")) {
-                                onPlay(direct, "${item.displayTitle()} (Trailer)")
-                            } else {
-                                detailScope.launch {
-                                    trailerLoading = true
-                                    try {
-                                        val tok = detailCtx.getSharedPreferences("mbx_prefs", android.content.Context.MODE_PRIVATE).getString("token", "") ?: ""
-                                        val res = ApiClient.api.getTrailer("Bearer $tok", item.id)
-                                        val url = (res["url"] ?: res["stream_url"] ?: res["trailer_url"])?.toString().orEmpty()
-                                        if (url.startsWith("http")) {
-                                            onPlay(url, "${item.displayTitle()} (Trailer)")
-                                        } else {
-                                            Toast.makeText(detailCtx, "Trailer stream unavailable", Toast.LENGTH_SHORT).show()
-                                        }
-                                    } catch (e: Exception) {
-                                        Toast.makeText(detailCtx, "Trailer error: ${e.message}", Toast.LENGTH_SHORT).show()
-                                    } finally {
-                                        trailerLoading = false
-                                    }
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.height(34.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Trailer", fontSize = 12.sp)
-                    }
-                    }
-                    AsyncImage(
-                        model = item.displayPoster(),
-                        contentDescription = item.displayTitle(),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.clickable { showFullPoster = true }
-                            .width(104.dp)
-                            .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
-                    )
-    if (showFullPoster && !item.poster.isNullOrBlank()) {
-        FullScreenPosterDialog(item.poster!!, item.title.orEmpty()) { showFullPoster = false }
-    }
-                }
-
-                if (item.displayOverview().isNotBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(item.displayOverview(), fontSize = 13.sp, color = Color(0xFFD1D5DB), lineHeight = 19.sp)
-                }
-
-                Spacer(Modifier.height(16.dp))
-                val detailCtx = androidx.compose.ui.platform.LocalContext.current
-                val epProgressMap = remember(item.id) {
-                    com.viphoster.moviebox.data.EpisodeProgressStore.getAll(detailCtx)
-                        .filterValues { it.mediaId == item.id }
-                }
-                val allEpsList = item.episodes ?: emptyList()
-                val activeEp = remember(allEpsList, epProgressMap) {
-                    val inProg = allEpsList.firstOrNull { ep ->
-                        val p = epProgressMap[ep.id]
-                        p != null && !p.watched && p.positionSeconds > 15L
-                    }
-                    inProg ?: allEpsList.firstOrNull { ep -> epProgressMap[ep.id]?.watched != true }
-                        ?: allEpsList.firstOrNull()
-                }
-                val hasAnyProgress = epProgressMap.values.any { it.watched || it.positionSeconds > 15L }
                 val ctaLabel = when {
                     allEpsList.isNotEmpty() && hasAnyProgress && activeEp != null ->
                         "Continue Ep ${activeEp.episode ?: 1}"
@@ -764,6 +689,82 @@ fun MediaDetailScreen(
                 }
             }
         }
+
+        val detailCtx = LocalContext.current
+        val detailScope = rememberCoroutineScope()
+        var trailerLoading by remember { mutableStateOf(false) }
+        OutlinedButton(
+        enabled = !trailerLoading,
+        onClick = {
+        val direct = listOfNotNull(item.trailerUrl, item.trailer)
+        .firstOrNull { it.startsWith("http://") || it.startsWith("https://") }
+        if (direct != null && !direct.contains("youtube.com") && !direct.contains("youtu.be")) {
+        onPlay(direct, "${item.displayTitle()} (Trailer)")
+        } else {
+        detailScope.launch {
+        trailerLoading = true
+        try {
+        val tok = detailCtx.getSharedPreferences("mbx_prefs", android.content.Context.MODE_PRIVATE).getString("token", "") ?: ""
+        val res = ApiClient.api.getTrailer("Bearer $tok", item.id)
+        val url = (res["url"] ?: res["stream_url"] ?: res["trailer_url"])?.toString().orEmpty()
+        if (url.startsWith("http")) {
+        onPlay(url, "${item.displayTitle()} (Trailer)")
+        } else {
+        Toast.makeText(detailCtx, "Trailer stream unavailable", Toast.LENGTH_SHORT).show()
+        }
+        } catch (e: Exception) {
+        Toast.makeText(detailCtx, "Trailer error: ${e.message}", Toast.LENGTH_SHORT).show()
+        } finally {
+        trailerLoading = false
+        }
+        }
+        }
+        },
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        modifier = Modifier.height(34.dp)
+        ) {
+        Icon(Icons.Default.PlayArrow, contentDescription = null)
+        Spacer(Modifier.width(6.dp))
+        Text("Trailer", fontSize = 12.sp)
+        }
+        }
+        AsyncImage(
+        model = item.displayPoster(),
+        contentDescription = item.displayTitle(),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.clickable { showFullPoster = true }
+        .width(104.dp)
+        .aspectRatio(2f / 3f)
+        .clip(RoundedCornerShape(10.dp))
+        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+        )
+        if (showFullPoster && !item.poster.isNullOrBlank()) {
+        FullScreenPosterDialog(item.poster!!, item.title.orEmpty()) { showFullPoster = false }
+        }
+        }
+        
+        if (item.displayOverview().isNotBlank()) {
+        Spacer(Modifier.height(12.dp))
+        Text(item.displayOverview(), fontSize = 13.sp, color = Color(0xFFD1D5DB), lineHeight = 19.sp)
+        }
+        
+        Spacer(Modifier.height(16.dp))
+        val detailCtx = androidx.compose.ui.platform.LocalContext.current
+        val epProgressMap = remember(item.id) {
+        com.viphoster.moviebox.data.EpisodeProgressStore.getAll(detailCtx)
+        .filterValues { it.mediaId == item.id }
+        }
+        val allEpsList = item.episodes ?: emptyList()
+        val activeEp = remember(allEpsList, epProgressMap) {
+        val inProg = allEpsList.firstOrNull { ep ->
+        val p = epProgressMap[ep.id]
+        p != null && !p.watched && p.positionSeconds > 15L
+        }
+        inProg ?: allEpsList.firstOrNull { ep -> epProgressMap[ep.id]?.watched != true }
+        ?: allEpsList.firstOrNull()
+        }
+        val hasAnyProgress = epProgressMap.values.any { it.watched || it.positionSeconds > 15L }
 
         val eps = item.episodes ?: emptyList()
         if (eps.isNotEmpty()) {
