@@ -1,9 +1,9 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "releaseDate": "2026-12-13",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "releaseDate": "2026-12-14",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "Updated detail screen UI, automatic poster fallback, Matroska stream seeking, and player retry controls.",
+  "notes": "Added pull-to-refresh on the main catalog screen, fixed movie sequel grouping, and improved poster loading.",
   "force": false,
-  "releaseTime": "22:40"
+  "releaseTime": "08:36"
 }
