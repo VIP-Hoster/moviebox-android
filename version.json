@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.0.4",
   "releaseDate": "2026-12-14",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "HD posters + full-screen zoomable poster viewer.",
+  "notes": "Edge-to-edge Letterboxd-style full-screen HD poster viewer.",
   "force": false,
-  "releaseTime": "21:15"
+  "releaseTime": "21:45"
 }

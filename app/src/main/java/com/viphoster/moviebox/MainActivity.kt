@@ -1,4 +1,5 @@
 package com.viphoster.moviebox
+import androidx.compose.foundation.layout.statusBarsPadding
 import coil.size.Size
 import coil.request.ImageRequest
 import androidx.compose.ui.geometry.Offset
@@ -1010,36 +1011,62 @@ fun FullScreenPosterDialog(posterUrl: String, title: String, onDismiss: () -> Un
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var scale by remember { mutableStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
+    var isPortraitPoster by remember { mutableStateOf(true) }
     val state = rememberTransformableState { z, p, _ ->
         scale = (scale * z).coerceIn(1f, 5f)
         offset = if (scale > 1f) offset + p else Offset.Zero
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.96f))
+                .background(Color.Black)
                 .clickable { if (scale <= 1.05f) onDismiss() }
                 .transformable(state),
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(ctx).data(posterUrl).size(Size.ORIGINAL).crossfade(true).build(),
+                model = ImageRequest.Builder(ctx)
+                    .data(posterUrl)
+                    .size(Size.ORIGINAL)
+                    .crossfade(true)
+                    .listener(onSuccess = { _, result ->
+                        val d = result.drawable
+                        if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+                            isPortraitPoster = d.intrinsicHeight >= d.intrinsicWidth
+                        }
+                    })
+                    .build(),
                 contentDescription = title,
-                contentScale = ContentScale.Fit,
+                contentScale = if (isPortraitPoster && scale <= 1.05f) ContentScale.Crop else ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
-                    .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y)
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offset.x,
+                        translationY = offset.y
+                    )
             )
             IconButton(
                 onClick = onDismiss,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
                     .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.White
+                )
             }
         }
     }
