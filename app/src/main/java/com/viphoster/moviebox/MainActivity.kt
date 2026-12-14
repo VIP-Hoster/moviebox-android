@@ -1,4 +1,6 @@
 package com.viphoster.moviebox
+
+import com.viphoster.moviebox.ui.*
 import androidx.compose.foundation.layout.statusBarsPadding
 import coil.size.Size
 import coil.request.ImageRequest
@@ -208,15 +210,39 @@ fun MovieBoxApp() {
         return
     }
 
-    CatalogScreen(
-        catalog = catalog,
+    MovieBoxMainShell(
         token = token,
+        catalog = catalog,
         isAdmin = isAdmin,
         loading = loading,
+        watchingIds = profile.watching,
+        watchedIds = profile.watched,
+        planIds = profile.planToWatch,
         onRefresh = { scope.launch { loadAllData(token) } },
         onOpenProfile = { showProfile = true },
-        onSelectMedia = { selectedMedia = it }
-    )
+        onSelectMedia = { selectedMedia = it },
+        onPlayMedia = { item, epId, epTitle ->
+            toggleWatchlist(item.id, "watching")
+            playingStream = epId to epTitle
+        },
+        onTogglePlan = { mediaId -> toggleWatchlist(mediaId, "plan") }
+    ) { onOpenSearch, onSelectTab ->
+        CuratedHomeScreen(
+            catalog = catalog,
+            isAdmin = isAdmin,
+            loading = loading,
+            planIds = profile.planToWatch,
+            onRefresh = { scope.launch { loadAllData(token) } },
+            onOpenSearch = onOpenSearch,
+            onSelectTab = onSelectTab,
+            onSelectMedia = { selectedMedia = it },
+            onPlayMedia = { item, epId, epTitle ->
+                toggleWatchlist(item.id, "watching")
+                playingStream = epId to epTitle
+            },
+            onTogglePlan = { mediaId -> toggleWatchlist(mediaId, "plan") }
+        )
+    }
 }
 
 @Composable
@@ -677,14 +703,43 @@ fun MediaDetailScreen(
                 }
 
                 Spacer(Modifier.height(16.dp))
+                val detailCtx = androidx.compose.ui.platform.LocalContext.current
+                val epProgressMap = remember(item.id) {
+                    com.viphoster.moviebox.data.EpisodeProgressStore.getAll(detailCtx)
+                        .filterValues { it.mediaId == item.id }
+                }
+                val allEpsList = item.episodes ?: emptyList()
+                val activeEp = remember(allEpsList, epProgressMap) {
+                    val inProg = allEpsList.firstOrNull { ep ->
+                        val p = epProgressMap[ep.id]
+                        p != null && !p.watched && p.positionSeconds > 15L
+                    }
+                    inProg ?: allEpsList.firstOrNull { ep -> epProgressMap[ep.id]?.watched != true }
+                        ?: allEpsList.firstOrNull()
+                }
+                val hasAnyProgress = epProgressMap.values.any { it.watched || it.positionSeconds > 15L }
+                val ctaLabel = when {
+                    allEpsList.isNotEmpty() && hasAnyProgress && activeEp != null ->
+                        "Continue Ep ${activeEp.episode ?: 1}"
+                    allEpsList.isNotEmpty() -> "Play Ep ${activeEp?.episode ?: 1}"
+                    hasAnyProgress -> "Continue Watching"
+                    else -> "Play"
+                }
+                val ctaFileId = activeEp?.id ?: item.playableFileId()
+                val ctaTitle = if (activeEp != null) {
+                    val epLbl = activeEp.title ?: activeEp.name ?: "Episode ${activeEp.episode ?: 1}"
+                    "${item.displayTitle()} - $epLbl"
+                } else item.displayTitle()
+
                 Button(
-                    onClick = { onPlay(item.playableFileId(), item.displayTitle()) },
+                    onClick = { onPlay(ctaFileId, ctaTitle) },
+                    colors = ButtonDefaults.buttonColors(containerColor = MbAccent, contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("PLAY", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                    Text(ctaLabel, fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -761,13 +816,42 @@ fun MediaDetailScreen(
                 seasonEps.chunked(4).forEach { rowEps ->
                     Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowEps.forEachIndexed { idx, ep ->
-                            val label = ep.title ?: ep.name ?: "E${ep.episode ?: (idx + 1)}"
+                            val rawLabel = ep.title ?: ep.name ?: "E${ep.episode ?: (idx + 1)}"
+                            val isEpWatched = epProgressMap[ep.id]?.watched == true
+                            val isEpCurrent = activeEp?.id == ep.id && !isEpWatched
+                            val btnLabel = if (isEpWatched) "✓ $rawLabel" else rawLabel
                             OutlinedButton(
-                                onClick = { onPlay(ep.id, "${item.displayTitle()} - $label") },
+                                onClick = { onPlay(ep.id, "${item.displayTitle()} - $rawLabel") },
                                 shape = RoundedCornerShape(10.dp),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    when {
+                                        isEpCurrent -> MbAccent
+                                        isEpWatched -> MbBorder.copy(alpha = 0.5f)
+                                        else -> MbBorder
+                                    }
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = when {
+                                        isEpCurrent -> MbAccent
+                                        isEpWatched -> MbSurface.copy(alpha = 0.45f)
+                                        else -> MbSurface
+                                    },
+                                    contentColor = if (isEpWatched) MbMuted else Color.White
+                                ),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White) }
+                                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 44.dp)
+                            ) {
+                                Text(
+                                    btnLabel,
+                                    fontFamily = MbFont,
+                                    fontWeight = if (isEpCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (isEpWatched) MbMuted.copy(alpha = 0.7f) else Color.White
+                                )
+                            }
                         }
                         repeat(4 - rowEps.size) { Spacer(Modifier.weight(1f)) }
                     }
