@@ -1,9 +1,9 @@
 {
-  "versionCode": 14,
-  "versionName": "1.0.13",
+  "versionCode": 15,
+  "versionName": "1.0.14",
   "releaseDate": "2026-12-16",
-  "releaseTime": "15:49",
+  "releaseTime": "17:01",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Fix showCollectionScreen scope, explicit Pair type, and category check\n\u2022 Build 4-column CollectionScreen with zero extra imports inside root Box",
+  "notes": "\u2022 Render CollectionGridScreen inside full-screen Dialog to prevent layout crash",
   "force": false
 }
