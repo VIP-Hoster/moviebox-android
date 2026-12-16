@@ -1,9 +1,9 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.10",
+  "versionCode": 12,
+  "versionName": "1.0.11",
   "releaseDate": "2026-12-16",
-  "releaseTime": "09:54",
+  "releaseTime": "10:05",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Remove HomeTabScreen header bar cleanly\n\u2022 Remove HomeTabScreen header bar completely",
+  "notes": "\u2022 Fix Western filter in Series tab to include non-Asian English series",
   "force": false
 }
