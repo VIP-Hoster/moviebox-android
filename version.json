@@ -1,9 +1,9 @@
 {
-  "versionCode": 12,
-  "versionName": "1.0.11",
+  "versionCode": 13,
+  "versionName": "1.0.12",
   "releaseDate": "2026-12-16",
-  "releaseTime": "10:05",
+  "releaseTime": "12:59",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Fix Western filter in Series tab to include non-Asian English series",
+  "notes": "\u2022 Remove nonexistent backdrop arg from MediaItem.copy\n\u2022 Fetch TMDB collection in RELATED with Coming Soon badge",
   "force": false
 }
