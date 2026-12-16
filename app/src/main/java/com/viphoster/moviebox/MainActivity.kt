@@ -423,7 +423,7 @@ fun CatalogScreen(
 
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 14.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -590,7 +590,7 @@ fun MediaDetailScreen(
                     Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0D1013)))
                 )
             )
-            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
                 val hdrCtx = LocalContext.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -908,7 +908,7 @@ fun ProfileScreen(
     }
     val items = remember(listIds, catalog) { catalog.filter { listIds.contains(it.id) } }
 
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
