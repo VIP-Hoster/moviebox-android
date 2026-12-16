@@ -604,7 +604,6 @@ fun MediaDetailScreen(
                                 category = o.optString("category", "Movies"),
                                 rating = o.optString("rating", ""),
                                 poster = fullPoster,
-                                backdrop = "",
                                 overview = o.optString("overview", ""),
                                 tags = emptyList(),
                                 episodes = emptyList()
