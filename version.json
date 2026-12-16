@@ -1,9 +1,9 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.8",
+  "versionCode": 10,
+  "versionName": "1.0.9",
   "releaseDate": "2026-12-16",
-  "releaseTime": "09:26",
+  "releaseTime": "09:40",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Use pure Kotlin string parsing for version.json in Gradle\n\u2022 Parse versionCode and versionName cleanly with JSONObject",
+  "notes": "\u2022 Remove top header bar while preserving status bar clearance",
   "force": false
 }
