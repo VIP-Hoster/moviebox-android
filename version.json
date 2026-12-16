@@ -1,9 +1,9 @@
 {
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "releaseDate": "2026-12-16",
-  "releaseTime": "23:58",
+  "versionCode": 18,
+  "versionName": "1.0.17",
+  "releaseDate": "2026-12-17",
+  "releaseTime": "00:09",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Fix MKV playback stall by restoring native Matroska seeking and explicit play on ready",
+  "notes": "\u2022 Add audio decoder/track fallback and PlayerView rebind to prevent MKV freeze at 00:00",
   "force": false
 }
