@@ -176,13 +176,12 @@ fun VideoPlayerScreen(
             .build()
         val dataSourceFactory = OkHttpDataSource.Factory(authClient)
         val extractorsFactory = DefaultExtractorsFactory()
-            .setConstantBitrateSeekingEnabled(true)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 15_000, // minBufferMs
                 45_000, // maxBufferMs
-                50,     // bufferForPlaybackMs (50ms ultra-fast start)
-                250     // bufferForPlaybackAfterRebufferMs
+                150,    // bufferForPlaybackMs (fast start with full keyframe)
+                400     // bufferForPlaybackAfterRebufferMs
             )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -194,7 +193,10 @@ fun VideoPlayerScreen(
                 addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(state: Int) {
                         isBuffering = (state == Player.STATE_BUFFERING)
-                        if (state == Player.STATE_READY) playerError = null
+                        if (state == Player.STATE_READY) {
+                            playerError = null
+                            if (playWhenReady && !isPlaying) play()
+                        }
                     }
                     override fun onPlayerError(error: PlaybackException) {
                         isBuffering = false
