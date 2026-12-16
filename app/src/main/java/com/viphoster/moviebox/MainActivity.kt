@@ -526,17 +526,22 @@ fun MediaPosterCard(item: MediaItem, onClick: () -> Unit) {
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
-            val badge = if (!item.episodes.isNullOrEmpty()) "${item.episodes.size} Eps" else (item.category ?: "Movie")
+            val isComingSoon = item.id.startsWith("tmdb_soon_")
+            val badge = when {
+                isComingSoon -> "Coming Soon"
+                !item.episodes.isNullOrEmpty() -> "${item.episodes.size} Eps"
+                else -> (item.category ?: "Movie")
+            }
             Text(
                 text = badge,
-                color = Color.White,
+                color = if (isComingSoon) Color.Black else Color.White,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF2563EB).copy(alpha = 0.9f))
+                    .background((if (isComingSoon) Color(0xFFF59E0B) else Color(0xFF2563EB)).copy(alpha = 0.95f))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
@@ -566,45 +571,67 @@ fun MediaDetailScreen(
 
     val isWatched = profile.watched.contains(item.id)
     val isPlan = profile.planToWatch.contains(item.id)
-    val (relatedItems, recommended) = remember(item.id, catalog) {
-        fun franchiseRoot(raw: String): String {
-            var s = raw.lowercase().trim()
-            s = s.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), "")
-            s = s.replace(Regex("\\s*[:\\-–]\\s*(part|chapter|vol\\.?|volume|book|season|episode|ep\\.?|the movie|endgame|infinity war|age of ultron|fire and ash|the way of water|resurrection|reloaded|revolutions).*$"), "")
-            s = s.replace(Regex("\\s+(part\\s+)?([2-9]|10|ii|iii|iv|v|vi)$"), "")
-            return s.trim()
+    var relatedItems by remember(item.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(item.id) {
+        relatedItems = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val qTitle = java.net.URLEncoder.encode(item.displayTitle(), "UTF-8")
+                val qYear = java.net.URLEncoder.encode(item.year ?: "", "UTF-8")
+                val qCat = java.net.URLEncoder.encode(item.category ?: "", "UTF-8")
+                val qId = java.net.URLEncoder.encode(item.id, "UTF-8")
+                val conn = (java.net.URL("https://moviebox-cloud-1.onrender.com/api/related?title=$qTitle&year=$qYear&category=$qCat&file_id=$qId").openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val arr = org.json.JSONObject(body).optJSONArray("items") ?: org.json.JSONArray()
+                val out = mutableListOf<MediaItem>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val rid = o.optString("id", "")
+                    if (rid.isBlank()) continue
+                    val inCat = catalog.find { it.id == rid }
+                    if (inCat != null) {
+                        out.add(inCat)
+                    } else {
+                        val rawPoster = o.optString("poster", "")
+                        val fullPoster = if (rawPoster.startsWith("/")) "https://moviebox-cloud-1.onrender.com$rawPoster" else rawPoster
+                        out.add(
+                            item.copy(
+                                id = rid,
+                                title = o.optString("title", ""),
+                                year = o.optString("year", ""),
+                                category = o.optString("category", "Movies"),
+                                rating = o.optString("rating", ""),
+                                poster = fullPoster,
+                                backdrop = "",
+                                overview = o.optString("overview", ""),
+                                tags = emptyList(),
+                                episodes = emptyList()
+                            )
+                        )
+                    }
+                }
+                out
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
-        val baseTitle = item.title.lowercase().trim()
-        val baseRoot = franchiseRoot(item.title)
+    }
+
+    val recommended = remember(item.id, catalog, relatedItems) {
+        val relatedIds = relatedItems.map { it.id }.toSet()
         val baseTags = (item.tags ?: emptyList()).map { it.uppercase() }.toSet()
-        val baseYear = item.year.toIntOrNull()
-
-        val candidates = catalog.filter { it.id != item.id && it.public != false }
-
-        val related = if (baseRoot.length >= 3) {
-            candidates.filter { cand ->
-                val cTitle = cand.title.lowercase().trim()
-                val cRoot = franchiseRoot(cand.title)
-                (cRoot.length >= 3 && cRoot == baseRoot) ||
-                    (baseRoot.length >= 4 && (cTitle.startsWith("$baseRoot:") || cTitle.startsWith("$baseRoot ") || cTitle.startsWith("$baseRoot -"))) ||
-                    (cRoot.length >= 4 && (baseTitle.startsWith("$cRoot:") || baseTitle.startsWith("$cRoot ") || baseTitle.startsWith("$cRoot -")))
-            }.sortedBy { it.year.toIntOrNull() ?: 9999 }.take(10)
-        } else {
-            emptyList()
-        }
-
-        val relatedIds = related.map { it.id }.toSet()
-        val similar = candidates.filter { !relatedIds.contains(it.id) }
+        val baseYear = item.year?.toIntOrNull()
+        catalog.filter { it.id != item.id && it.public != false && !relatedIds.contains(it.id) }
             .sortedByDescending { cand ->
                 val cTags = (cand.tags ?: emptyList()).map { it.uppercase() }
                 var score = cTags.count { baseTags.contains(it) } * 4
                 if (cand.category.equals(item.category, true)) score += 3
-                val cYear = cand.year.toIntOrNull()
+                val cYear = cand.year?.toIntOrNull()
                 if (baseYear != null && cYear != null && kotlin.math.abs(baseYear - cYear) <= 3) score += 1
                 score
             }.take(10)
-
-        Pair(related, similar)
     }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).background(Color(0xFF0D1013))) {
@@ -911,7 +938,7 @@ fun MediaDetailScreen(
                 ) {
                     items(relatedItems, key = { it.id }) { rel ->
                         Box(modifier = Modifier.width(114.dp)) {
-                            MediaPosterCard(item = rel, onClick = { onOpenRecommended(rel) })
+                            MediaPosterCard(item = rel, onClick = { if (!rel.id.startsWith("tmdb_soon_")) onOpenRecommended(rel) })
                         }
                     }
                 }
