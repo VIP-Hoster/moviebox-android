@@ -174,7 +174,7 @@ fun VideoPlayerScreen(title: String, fileId: String, token: String, onClose: () 
             }
             override fun eventProperty(property: String, value: String) {}
             override fun event(eventId: Int) {
-                if (eventId == MPVLib.mpvEventId.MPV_EVENT_FILE_LOADED) {
+                if (eventId == 8) {
                     isBuffering = false; fileLoaded = true
                     if (savedStartSec > 2.0) MPVLib.command(arrayOf("seek", savedStartSec.toString(), "absolute"))
                     val count = MPVLib.getPropertyInt("track-list/count") ?: 0
@@ -189,14 +189,14 @@ fun VideoPlayerScreen(title: String, fileId: String, token: String, onClose: () 
                         if (tType == "sub") subs.add(MpvTrack(tId, "sub", label, tLang))
                     }
                     audioTracks = audios; subTracks = subs
-                } else if (eventId == MPVLib.mpvEventId.MPV_EVENT_PLAYBACK_RESTART) isBuffering = false
+                } else if (eventId == 21) isBuffering = false
             }
         }
         MPVLib.addObserver(observer)
-        MPVLib.observeProperty("time-pos", MPVLib.mpvFormat.MPV_FORMAT_DOUBLE)
-        MPVLib.observeProperty("duration", MPVLib.mpvFormat.MPV_FORMAT_DOUBLE)
-        MPVLib.observeProperty("pause", MPVLib.mpvFormat.MPV_FORMAT_FLAG)
-        MPVLib.observeProperty("paused-for-cache", MPVLib.mpvFormat.MPV_FORMAT_FLAG)
+        MPVLib.observeProperty("time-pos", 5)
+        MPVLib.observeProperty("duration", 5)
+        MPVLib.observeProperty("pause", 3)
+        MPVLib.observeProperty("paused-for-cache", 3)
         mpvReady = true
         onDispose { try { MPVLib.removeObserver(observer); MPVLib.destroy() } catch (_: Exception) {} }
     }
@@ -214,7 +214,7 @@ fun VideoPlayerScreen(title: String, fileId: String, token: String, onClose: () 
         while (true) {
             delay(5_000L)
             if (fileLoaded && !isPaused && positionSec > 1.0) {
-                EpisodeProgressStore.saveProgress(context, fileId, positionSec.toLong(), durationSec.toLong())
+                EpisodeProgressStore.savePlaybackProgress(context, fileId, positionSec.toLong(), durationSec.toLong())
             }
         }
     }
