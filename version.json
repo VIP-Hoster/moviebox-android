@@ -1,9 +1,9 @@
 {
-  "versionCode": 10,
-  "versionName": "1.0.9",
+  "versionCode": 11,
+  "versionName": "1.0.10",
   "releaseDate": "2026-12-16",
-  "releaseTime": "09:40",
+  "releaseTime": "09:54",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Remove top header bar while preserving status bar clearance",
+  "notes": "\u2022 Remove HomeTabScreen header bar cleanly\n\u2022 Remove HomeTabScreen header bar completely",
   "force": false
 }
