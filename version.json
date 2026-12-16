@@ -1,9 +1,9 @@
 {
-  "versionCode": 18,
-  "versionName": "1.0.17",
+  "versionCode": 19,
+  "versionName": "1.0.18",
   "releaseDate": "2026-12-17",
-  "releaseTime": "00:09",
+  "releaseTime": "01:13",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Add audio decoder/track fallback and PlayerView rebind to prevent MKV freeze at 00:00",
+  "notes": "\u2022 Declare DefaultTrackSelector with stereo preference in VideoPlayerScreen\n\u2022 Auto-bypass unsupported MKV audio tracks and prefer stereo for instant playback",
   "force": false
 }
