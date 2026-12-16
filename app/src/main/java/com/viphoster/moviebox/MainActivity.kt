@@ -994,6 +994,10 @@ fun MediaDetailScreen(
             }
         }
         if (showCollectionScreen) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showCollectionScreen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
             val sortedCol = remember(collectionItems, collectionSortAsc) {
                 if (collectionSortAsc) collectionItems else collectionItems.reversed()
             }
@@ -1094,6 +1098,7 @@ fun MediaDetailScreen(
                 }
             }
         }
+    }
             }
         }
 
