@@ -565,15 +565,109 @@ fun MediaDetailScreen(
 ) {
     var showFullPoster by remember { mutableStateOf(false) }
 
-    BackHandler { onBack() }
+    BackHandler {
+        if (showCollectionScreen) showCollectionScreen = false else onBack()
+    }
+    if (showCollectionScreen) {
+        val sortedCol = remember(collectionItems, collectionSortAsc) {
+            if (collectionSortAsc) collectionItems else collectionItems.reversed()
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0F172A))
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { showCollectionScreen = false }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Text(
+                    text = collectionName.ifBlank { "Collection" },
+                    color = Color.White,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
+                TextButton(onClick = { collectionSortAsc = !collectionSortAsc }) {
+                    Text(
+                        text = if (collectionSortAsc) "Oldest" else "Newest",
+                        color = Color(0xFF38BDF8),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(sortedCol, key = { it.id }) { cItem ->
+                    val soon = cItem.id.startsWith("tmdb_soon_")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(2f / 3f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                            .clickable {
+                                if (!soon) {
+                                    showCollectionScreen = false
+                                    if (cItem.id != item.id) onOpenRecommended(cItem)
+                                }
+                            }
+                    ) {
+                        AsyncImage(
+                            model = cItem.displayPoster(),
+                            contentDescription = cItem.displayTitle(),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (soon) {
+                            Text(
+                                text = "Soon",
+                                color = Color.Black,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(4.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFF59E0B))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     val scrollState = rememberScrollState()
     LaunchedEffect(item.id) { scrollState.scrollTo(0) }
 
     val isWatched = profile.watched.contains(item.id)
     val isPlan = profile.planToWatch.contains(item.id)
-    var relatedItems by remember(item.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var collectionName by remember(item.id) { mutableStateOf("") }
+    var collectionItems by remember(item.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var showCollectionScreen by remember(item.id) { mutableStateOf(false) }
+    var collectionSortAsc by remember(item.id) { mutableStateOf(true) }
+    val relatedItems = remember(collectionItems, item.id) {
+        collectionItems.filter { it.id != item.id }
+    }
     LaunchedEffect(item.id) {
-        relatedItems = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val (fetchedColName, fetchedItems) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val qTitle = java.net.URLEncoder.encode(item.displayTitle(), "UTF-8")
                 val qYear = java.net.URLEncoder.encode(item.year ?: "", "UTF-8")
@@ -584,7 +678,9 @@ fun MediaDetailScreen(
                     readTimeout = 8000
                 }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val arr = org.json.JSONObject(body).optJSONArray("items") ?: org.json.JSONArray()
+                val rootObj = org.json.JSONObject(body)
+                val cName = rootObj.optString("collection_name", "")
+                val arr = rootObj.optJSONArray("items") ?: org.json.JSONArray()
                 val out = mutableListOf<MediaItem>()
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
@@ -611,11 +707,13 @@ fun MediaDetailScreen(
                         )
                     }
                 }
-                out
+                Pair(cName, out)
             } catch (_: Exception) {
-                emptyList()
+                Pair("", emptyList())
             }
         }
+        collectionName = fetchedColName
+        collectionItems = fetchedItems
     }
 
     val recommended = remember(item.id, catalog, relatedItems) {
@@ -923,13 +1021,27 @@ fun MediaDetailScreen(
 
         if (relatedItems.isNotEmpty()) {
             Column(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
-                Text(
-                    "RELATED",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showCollectionScreen = true }
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isTv) "RELATED SERIES" else "RELATED FILMS",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = ">",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -947,7 +1059,7 @@ fun MediaDetailScreen(
         if (recommended.isNotEmpty()) {
             Column(modifier = Modifier.padding(vertical = 14.dp)) {
                 Text(
-                    "MORE LIKE THIS",
+                    if (isTv) "SIMILAR SERIES" else "SIMILAR FILMS",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Gray,
