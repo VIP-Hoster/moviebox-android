@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.viphoster.moviebox"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = rootProject.file("version.json").readText().substringAfter("\"versionCode\":").substringBefore(",").trim().toInt()
         versionName = rootProject.file("version.json").readText().substringAfter("\"versionName\":").substringAfter("\"").substringBefore("\"")
