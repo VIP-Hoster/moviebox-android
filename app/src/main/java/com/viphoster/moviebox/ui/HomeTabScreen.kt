@@ -108,21 +108,7 @@ fun CuratedHomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = MbText, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 26.sp)) {
-                                append("MovieBox ")
-                            }
-                            withStyle(SpanStyle(color = MbLightAccent, fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 22.sp)) {
-                                append("Cloud")
-                            }
-                        }
+        item { Spacer(modifier = Modifier.statusBarsPadding().height(8.dp)) }
                     )
                     Box(
                         modifier = Modifier.size(44.dp).clip(CircleShape).background(MbSurface)
