@@ -34,7 +34,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -324,6 +326,7 @@ fun VideoPlayerScreen(
                     }
                 },
                 update = { view ->
+                    if (view.player !== exoPlayer) view.player = exoPlayer
                     view.resizeMode = resizeModes[resizeModeIndex]
                 },
                 modifier = Modifier.fillMaxSize()
