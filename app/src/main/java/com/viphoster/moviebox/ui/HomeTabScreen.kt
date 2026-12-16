@@ -108,18 +108,6 @@ fun CuratedHomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-        item { Spacer(modifier = Modifier.statusBarsPadding().height(8.dp)) }
-                    )
-                    Box(
-                        modifier = Modifier.size(44.dp).clip(CircleShape).background(MbSurface)
-                            .border(1.dp, MbBorder, CircleShape).clickable { onOpenSearch() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Filled.Search, "Search", tint = MbText, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-
             item {
                 if (loading && featuredList.isEmpty()) {
                     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(270.dp).clip(RoundedCornerShape(20.dp)).background(MbSurface))
