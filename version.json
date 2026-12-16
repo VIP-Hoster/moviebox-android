@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.7",
-  "releaseDate": "2026-12-15",
-  "releaseTime": "00:50",
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "releaseDate": "2026-12-16",
+  "releaseTime": "09:26",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Swipeable Featured carousel on Home showcasing both top Shows and Movies\n\u2022 Smooth right-to-left paging with auto-advance and active dot indicators\n\u2022 Instant Play and + My List actions on every featured slide",
+  "notes": "\u2022 Use pure Kotlin string parsing for version.json in Gradle\n\u2022 Parse versionCode and versionName cleanly with JSONObject",
   "force": false
 }
