@@ -1,9 +1,9 @@
 {
-  "versionCode": 13,
-  "versionName": "1.0.12",
+  "versionCode": 14,
+  "versionName": "1.0.13",
   "releaseDate": "2026-12-16",
-  "releaseTime": "12:59",
+  "releaseTime": "15:49",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Remove nonexistent backdrop arg from MediaItem.copy\n\u2022 Fetch TMDB collection in RELATED with Coming Soon badge",
+  "notes": "\u2022 Fix showCollectionScreen scope, explicit Pair type, and category check\n\u2022 Build 4-column CollectionScreen with zero extra imports inside root Box",
   "force": false
 }
