@@ -11,8 +11,8 @@ android {
         applicationId = "com.viphoster.moviebox"
         minSdk = 24
         targetSdk = 34
-        versionCode = org.json.JSONObject(rootProject.file("version.json").readText()).getInt("versionCode")
-        versionName = org.json.JSONObject(rootProject.file("version.json").readText()).getString("versionName")
+        versionCode = rootProject.file("version.json").readText().substringAfter("\"versionCode\":").substringBefore(",").trim().toInt()
+        versionName = rootProject.file("version.json").readText().substringAfter("\"versionName\":").substringAfter("\"").substringBefore("\"")
     }
 
         signingConfigs {
