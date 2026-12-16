@@ -566,15 +566,45 @@ fun MediaDetailScreen(
 
     val isWatched = profile.watched.contains(item.id)
     val isPlan = profile.planToWatch.contains(item.id)
-    val recommended = remember(item.id, catalog) {
+    val (relatedItems, recommended) = remember(item.id, catalog) {
+        fun franchiseRoot(raw: String): String {
+            var s = raw.lowercase().trim()
+            s = s.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), "")
+            s = s.replace(Regex("\\s*[:\\-–]\\s*(part|chapter|vol\\.?|volume|book|season|episode|ep\\.?|the movie|endgame|infinity war|age of ultron|fire and ash|the way of water|resurrection|reloaded|revolutions).*$"), "")
+            s = s.replace(Regex("\\s+(part\\s+)?([2-9]|10|ii|iii|iv|v|vi)$"), "")
+            return s.trim()
+        }
+        val baseTitle = item.title.lowercase().trim()
+        val baseRoot = franchiseRoot(item.title)
         val baseTags = (item.tags ?: emptyList()).map { it.uppercase() }.toSet()
-        catalog.filter { it.id != item.id && it.public != false }
+        val baseYear = item.year.toIntOrNull()
+
+        val candidates = catalog.filter { it.id != item.id && it.public != false }
+
+        val related = if (baseRoot.length >= 3) {
+            candidates.filter { cand ->
+                val cTitle = cand.title.lowercase().trim()
+                val cRoot = franchiseRoot(cand.title)
+                (cRoot.length >= 3 && cRoot == baseRoot) ||
+                    (baseRoot.length >= 4 && (cTitle.startsWith("$baseRoot:") || cTitle.startsWith("$baseRoot ") || cTitle.startsWith("$baseRoot -"))) ||
+                    (cRoot.length >= 4 && (baseTitle.startsWith("$cRoot:") || baseTitle.startsWith("$cRoot ") || baseTitle.startsWith("$cRoot -")))
+            }.sortedBy { it.year.toIntOrNull() ?: 9999 }.take(10)
+        } else {
+            emptyList()
+        }
+
+        val relatedIds = related.map { it.id }.toSet()
+        val similar = candidates.filter { !relatedIds.contains(it.id) }
             .sortedByDescending { cand ->
                 val cTags = (cand.tags ?: emptyList()).map { it.uppercase() }
                 var score = cTags.count { baseTags.contains(it) } * 4
                 if (cand.category.equals(item.category, true)) score += 3
+                val cYear = cand.year.toIntOrNull()
+                if (baseYear != null && cYear != null && kotlin.math.abs(baseYear - cYear) <= 3) score += 1
                 score
-            }.take(6)
+            }.take(10)
+
+        Pair(related, similar)
     }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).background(Color(0xFF0D1013))) {
@@ -860,6 +890,29 @@ fun MediaDetailScreen(
                             }
                         }
                         repeat(4 - rowEps.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        if (relatedItems.isNotEmpty()) {
+            Column(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
+                Text(
+                    "RELATED",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(Modifier.height(10.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(relatedItems, key = { it.id }) { rel ->
+                        Box(modifier = Modifier.width(114.dp)) {
+                            MediaPosterCard(item = rel, onClick = { onOpenRecommended(rel) })
+                        }
                     }
                 }
             }
