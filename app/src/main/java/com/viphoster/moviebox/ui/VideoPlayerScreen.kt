@@ -33,7 +33,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import org.json.JSONObject
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -118,24 +123,72 @@ fun VideoPlayerScreen(
     var isBuffering by remember(fileId) { mutableStateOf(true) }
     var retryNonce by remember(fileId) { mutableStateOf(0) }
 
-    val streamUrl = remember(fileId, token, retryNonce) {
-        val encodedTok = Uri.encode(token)
-        "${ApiClient.BASE_URL}/stream/$fileId?token=$encodedTok"
+    var directUrl by remember(fileId, retryNonce) { mutableStateOf<String?>(null) }
+    var directDriveToken by remember(fileId, retryNonce) { mutableStateOf<String?>(null) }
+    var ticketResolved by remember(fileId, retryNonce) { mutableStateOf(false) }
+
+    LaunchedEffect(fileId, token, retryNonce) {
+        ticketResolved = false
+        directUrl = null
+        directDriveToken = null
+        withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder()
+                    .url("${ApiClient.BASE_URL}/api/stream-ticket/$fileId")
+                    .header("Authorization", "Bearer $token")
+                    .build()
+                ApiClient.okHttp.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val bodyStr = resp.body?.string().orEmpty()
+                        val json = JSONObject(bodyStr)
+                        val u = json.optString("url", "")
+                        val at = json.optString("access_token", "")
+                        if (u.isNotBlank() && at.isNotBlank()) {
+                            directUrl = u
+                            directDriveToken = at
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                ticketResolved = true
+            }
+        }
     }
 
-    val exoPlayer = remember(streamUrl) {
-        val authClient: OkHttpClient = ApiClient.okHttp.newBuilder()
+    val activeUrl = remember(ticketResolved, directUrl, fileId, token, retryNonce) {
+        if (!ticketResolved) null
+        else directUrl ?: run {
+            val encodedTok = Uri.encode(token)
+            "${ApiClient.BASE_URL}/stream/$fileId?token=$encodedTok"
+        }
+    }
+
+    val exoPlayer = remember(fileId, retryNonce) {
+        val authClient = ApiClient.okHttp.newBuilder()
             .addInterceptor { chain ->
+                val activeBearer = directDriveToken ?: token
                 val req = chain.request().newBuilder()
-                    .header("Authorization", "Bearer $token")
+                    .header("Authorization", "Bearer $activeBearer")
                     .build()
                 chain.proceed(req)
             }
             .build()
-
         val dataSourceFactory = OkHttpDataSource.Factory(authClient)
+        val extractorsFactory = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                15_000, // minBufferMs
+                45_000, // maxBufferMs
+                50,     // bufferForPlaybackMs (50ms ultra-fast start)
+                250     // bufferForPlaybackAfterRebufferMs
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory))
+            .setLoadControl(loadControl)
             .build()
             .apply {
                 addListener(object : Player.Listener {
@@ -149,16 +202,19 @@ fun VideoPlayerScreen(
                         playerError = "${error.errorCodeName}: $causeMsg"
                     }
                 })
-                setMediaItem(ExoMediaItem.fromUri(streamUrl))
-                prepare()
                 playWhenReady = true
             }
     }
 
-    LaunchedEffect(exoPlayer, savedStartMs) {
+    LaunchedEffect(exoPlayer, activeUrl, savedStartMs) {
+        val urlToPlay = activeUrl ?: return@LaunchedEffect
+        val mediaItem = ExoMediaItem.fromUri(urlToPlay)
         if (savedStartMs > 0L) {
-            exoPlayer.seekTo(savedStartMs)
+            exoPlayer.setMediaItem(mediaItem, savedStartMs)
+        } else {
+            exoPlayer.setMediaItem(mediaItem)
         }
+        exoPlayer.prepare()
     }
 
     LaunchedEffect(exoPlayer, fileId) {
