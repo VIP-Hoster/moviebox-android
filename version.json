@@ -1,9 +1,9 @@
 {
-  "versionCode": 16,
-  "versionName": "1.0.15",
+  "versionCode": 17,
+  "versionName": "1.0.16",
   "releaseDate": "2026-12-16",
-  "releaseTime": "23:49",
+  "releaseTime": "23:58",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Enable 50ms instant-start ExoPlayer buffer and direct Google Drive CDN streaming",
+  "notes": "\u2022 Fix MKV playback stall by restoring native Matroska seeking and explicit play on ready",
   "force": false
 }
