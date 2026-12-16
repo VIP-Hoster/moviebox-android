@@ -1,9 +1,9 @@
 {
-  "versionCode": 15,
-  "versionName": "1.0.14",
+  "versionCode": 16,
+  "versionName": "1.0.15",
   "releaseDate": "2026-12-16",
-  "releaseTime": "17:01",
+  "releaseTime": "23:49",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Render CollectionGridScreen inside full-screen Dialog to prevent layout crash",
+  "notes": "\u2022 Enable 50ms instant-start ExoPlayer buffer and direct Google Drive CDN streaming",
   "force": false
 }
