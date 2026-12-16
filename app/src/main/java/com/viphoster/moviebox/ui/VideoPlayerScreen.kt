@@ -30,6 +30,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.C
+import androidx.media3.common.Tracks
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -188,7 +190,6 @@ fun VideoPlayerScreen(
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         val renderersFactory = DefaultRenderersFactory(context)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)
         ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory))
@@ -196,6 +197,18 @@ fun VideoPlayerScreen(
             .build()
             .apply {
                 addListener(object : Player.Listener {
+                    override fun onTracksChanged(tracks: Tracks) {
+                        val hasAudio = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
+                        val hasSupportedAudio = tracks.groups.any {
+                            it.type == C.TRACK_TYPE_AUDIO && it.isSupported
+                        }
+                        if (hasAudio && !hasSupportedAudio) {
+                            trackSelector.setParameters(
+                                trackSelector.buildUponParameters()
+                                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                            )
+                        }
+                    }
                     override fun onPlaybackStateChanged(state: Int) {
                         isBuffering = (state == Player.STATE_BUFFERING)
                         if (state == Player.STATE_READY) {
