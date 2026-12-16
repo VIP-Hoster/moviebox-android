@@ -568,92 +568,6 @@ fun MediaDetailScreen(
     BackHandler {
         if (showCollectionScreen) showCollectionScreen = false else onBack()
     }
-    if (showCollectionScreen) {
-        val sortedCol = remember(collectionItems, collectionSortAsc) {
-            if (collectionSortAsc) collectionItems else collectionItems.reversed()
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF0F172A))
-                .statusBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { showCollectionScreen = false }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-                Text(
-                    text = collectionName.ifBlank { "Collection" },
-                    color = Color.White,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
-                )
-                TextButton(onClick = { collectionSortAsc = !collectionSortAsc }) {
-                    Text(
-                        text = if (collectionSortAsc) "Oldest" else "Newest",
-                        color = Color(0xFF38BDF8),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(sortedCol, key = { it.id }) { cItem ->
-                    val soon = cItem.id.startsWith("tmdb_soon_")
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF1E293B))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                            .clickable {
-                                if (!soon) {
-                                    showCollectionScreen = false
-                                    if (cItem.id != item.id) onOpenRecommended(cItem)
-                                }
-                            }
-                    ) {
-                        AsyncImage(
-                            model = cItem.displayPoster(),
-                            contentDescription = cItem.displayTitle(),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        if (soon) {
-                            Text(
-                                text = "Soon",
-                                color = Color.Black,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(4.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color(0xFFF59E0B))
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        return
-    }
     val scrollState = rememberScrollState()
     LaunchedEffect(item.id) { scrollState.scrollTo(0) }
 
@@ -1008,8 +922,7 @@ fun MediaDetailScreen(
                                     fontWeight = if (isEpCurrent) FontWeight.Bold else FontWeight.SemiBold,
                                     fontSize = 11.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isEpWatched) MbMuted.copy(alpha = 0.7f) else Color.White
+                                                    color = if (isEpWatched) MbMuted.copy(alpha = 0.7f) else Color.White
                                 )
                             }
                         }
@@ -1079,7 +992,92 @@ fun MediaDetailScreen(
             }
         }
             }
+        
+    if (showCollectionScreen) {
+        val sortedCol = remember(collectionItems, collectionSortAsc) {
+            if (collectionSortAsc) collectionItems else collectionItems.reversed()
         }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0F172A))
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { showCollectionScreen = false }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Text(
+                    text = collectionName.ifBlank { "Collection" },
+                    color = Color.White,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
+                TextButton(onClick = { collectionSortAsc = !collectionSortAsc }) {
+                    Text(
+                        text = if (collectionSortAsc) "Oldest" else "Newest",
+                        color = Color(0xFF38BDF8),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(sortedCol, key = { it.id }) { cItem ->
+                    val soon = cItem.id.startsWith("tmdb_soon_")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(2f / 3f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                            .clickable {
+                                if (!soon) {
+                                    showCollectionScreen = false
+                                    if (cItem.id != item.id) onOpenRecommended(cItem)
+                                }
+                            }
+                    ) {
+                        AsyncImage(
+                            model = cItem.displayPoster(),
+                            contentDescription = cItem.displayTitle(),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (soon) {
+                            Text(
+                                text = "Soon",
+                                color = Color.Black,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(4.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFF59E0B))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun ProfileScreen(
