@@ -237,7 +237,18 @@ fun SeriesTabScreen(catalog: List<MediaItem>, onSelectItem: (MediaItem) -> Unit,
     val filtered = remember(seriesItems, selectedFilter) {
         when (selectedFilter) {
             "Korean" -> seriesItems.filter { it.category?.contains("korean", true) == true || it.tags?.any { g -> g.contains("korean", true) } == true }
-            "Western" -> seriesItems.filter { it.category?.contains("western", true) == true || it.category?.contains("english", true) == true }
+            "Western" -> seriesItems.filter {
+                val isAsianOrIndian = it.category?.contains("korean", true) == true ||
+                    it.category?.contains("chinese", true) == true ||
+                    it.category?.contains("japanese", true) == true ||
+                    it.category?.contains("hindi", true) == true ||
+                    it.category?.contains("indian", true) == true ||
+                    it.tags?.any { g -> g.contains("korean", true) || g.contains("chinese", true) || g.contains("japanese", true) || g.contains("hindi", true) || g.contains("indian", true) } == true
+                it.category?.contains("western", true) == true ||
+                    it.category?.contains("english", true) == true ||
+                    it.tags?.any { g -> g.contains("western", true) || g.contains("english", true) } == true ||
+                    !isAsianOrIndian
+            }
             "Ongoing" -> seriesItems.filter { it.tags?.any { g -> g.contains("ongoing", true) } == true }
             else -> seriesItems
         }
