@@ -565,6 +565,7 @@ fun MediaDetailScreen(
 ) {
     var showFullPoster by remember { mutableStateOf(false) }
 
+    var showCollectionScreen by remember(item.id) { mutableStateOf(false) }
     BackHandler {
         if (showCollectionScreen) showCollectionScreen = false else onBack()
     }
@@ -575,13 +576,12 @@ fun MediaDetailScreen(
     val isPlan = profile.planToWatch.contains(item.id)
     var collectionName by remember(item.id) { mutableStateOf("") }
     var collectionItems by remember(item.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
-    var showCollectionScreen by remember(item.id) { mutableStateOf(false) }
     var collectionSortAsc by remember(item.id) { mutableStateOf(true) }
     val relatedItems = remember(collectionItems, item.id) {
         collectionItems.filter { it.id != item.id }
     }
     LaunchedEffect(item.id) {
-        val (fetchedColName, fetchedItems) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val (fetchedColName, fetchedItems) = kotlinx.coroutines.withContext<Pair<String, List<MediaItem>>>(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val qTitle = java.net.URLEncoder.encode(item.displayTitle(), "UTF-8")
                 val qYear = java.net.URLEncoder.encode(item.year ?: "", "UTF-8")
@@ -942,8 +942,9 @@ fun MediaDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val isSeriesCat = item.category.equals("Series", ignoreCase = true) || item.category.equals("Anime", ignoreCase = true)
                     Text(
-                        text = if (isTv) "RELATED SERIES" else "RELATED FILMS",
+                        text = if (isSeriesCat) "RELATED SERIES" else "RELATED FILMS",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Gray,
@@ -973,7 +974,7 @@ fun MediaDetailScreen(
         if (recommended.isNotEmpty()) {
             Column(modifier = Modifier.padding(vertical = 14.dp)) {
                 Text(
-                    if (isTv) "SIMILAR SERIES" else "SIMILAR FILMS",
+                    if (item.category.equals("Series", ignoreCase = true) || item.category.equals("Anime", ignoreCase = true)) "SIMILAR SERIES" else "SIMILAR FILMS",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Gray,
