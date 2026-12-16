@@ -37,7 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.viphoster.moviebox.data.ApiClient
 import com.viphoster.moviebox.data.EpisodeProgressStore
-import `is`.xyz.mpv.MPVLib
+import dev.jdtech.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
