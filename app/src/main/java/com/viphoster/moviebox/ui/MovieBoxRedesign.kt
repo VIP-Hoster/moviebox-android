@@ -65,26 +65,7 @@ fun Modifier.mbPressScale(): Modifier = composed {
 
 @Composable
 fun MbHeaderBar(title: String, onOpenSearch: () -> Unit, isBrandTitle: Boolean = false) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        if (isBrandTitle) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("MovieBox ", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MbText)
-                Text("Cloud", fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MbAccentLight)
-            }
-        } else {
-            Text(title, fontFamily = MbFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MbText)
-        }
-        Box(
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(MbSurface).border(1.dp, MbBorder, CircleShape).clickable { onOpenSearch() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Search, contentDescription = "Search", tint = MbText, modifier = Modifier.size(20.dp))
-        }
-    }
+    Spacer(modifier = Modifier.statusBarsPadding().height(8.dp))
 }
 
 @Composable
