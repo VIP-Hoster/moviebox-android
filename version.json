@@ -1,9 +1,9 @@
 {
-  "versionCode": 20,
-  "versionName": "1.0.19",
-  "releaseDate": "2026-12-17",
-  "releaseTime": "03:56",
+  "versionCode": 21,
+  "versionName": "1.0.20",
+  "releaseDate": "2026-12-18",
+  "releaseTime": "19:19",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Fix libmpv event/format constants and EpisodeProgressStore.savePlaybackProgress call\n\u2022 Fix MPVLib import package to dev.jdtech.mpv.MPVLib",
+  "notes": "\u2022 Use /api/stream-info for direct Drive streaming with Render fallback",
   "force": false
 }
