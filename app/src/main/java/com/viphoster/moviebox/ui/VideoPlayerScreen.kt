@@ -127,12 +127,12 @@ fun VideoPlayerScreen(title: String, fileId: String, token: String, onClose: () 
         ticketResolved = false; directUrl = null; directDriveToken = null; isBuffering = true
         withContext(Dispatchers.IO) {
             try {
-                val req = Request.Builder().url("${ApiClient.BASE_URL}/api/stream-ticket/$fileId")
+                val req = Request.Builder().url("${ApiClient.BASE_URL}/api/stream-info/$fileId")
                     .header("Authorization", "Bearer $token").build()
                 ApiClient.okHttp.newCall(req).execute().use { resp ->
                     if (resp.isSuccessful) {
                         val json = JSONObject(resp.body?.string().orEmpty())
-                        val u = json.optString("url", ""); val at = json.optString("access_token", "")
+                        val u = json.optString("direct_url", "").ifBlank { json.optString("url", "") }; val at = json.optString("access_token", "")
                         if (u.isNotBlank() && at.isNotBlank()) { directUrl = u; directDriveToken = at }
                     }
                 }
