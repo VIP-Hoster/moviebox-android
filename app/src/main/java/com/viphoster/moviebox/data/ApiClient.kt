@@ -71,7 +71,7 @@ interface MovieBoxApi {
 }
 
 object ApiClient {
-    const val BASE_URL = "https://moviebox-cloud-1.onrender.com"
+    const val BASE_URL = "https://moviebox-cloud-es4o.onrender.com"
 
     private val dnsCache: ConcurrentHashMap<String, List<InetAddress>> = ConcurrentHashMap()
 

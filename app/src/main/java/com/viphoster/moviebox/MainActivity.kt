@@ -587,7 +587,7 @@ fun MediaDetailScreen(
                 val qYear = java.net.URLEncoder.encode(item.year ?: "", "UTF-8")
                 val qCat = java.net.URLEncoder.encode(item.category ?: "", "UTF-8")
                 val qId = java.net.URLEncoder.encode(item.id, "UTF-8")
-                val conn = (java.net.URL("https://moviebox-cloud-1.onrender.com/api/related?title=$qTitle&year=$qYear&category=$qCat&file_id=$qId").openConnection() as java.net.HttpURLConnection).apply {
+                val conn = (java.net.URL("https://moviebox-cloud-es4o.onrender.com/api/related?title=$qTitle&year=$qYear&category=$qCat&file_id=$qId").openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                 }
@@ -605,7 +605,7 @@ fun MediaDetailScreen(
                         out.add(inCat)
                     } else {
                         val rawPoster = o.optString("poster", "")
-                        val fullPoster = if (rawPoster.startsWith("/")) "https://moviebox-cloud-1.onrender.com$rawPoster" else rawPoster
+                        val fullPoster = if (rawPoster.startsWith("/")) "https://moviebox-cloud-es4o.onrender.com$rawPoster" else rawPoster
                         out.add(
                             item.copy(
                                 id = rid,
@@ -672,7 +672,7 @@ fun MediaDetailScreen(
                     IconButton(
                         onClick = {
                             val yearPart = item.year?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
-                            val shareBody = "Watch ${item.displayTitle()}$yearPart on MovieBox Cloud:\nhttps://moviebox-cloud-1.onrender.com"
+                            val shareBody = "Watch ${item.displayTitle()}$yearPart on MovieBox Cloud:\nhttps://moviebox-cloud-es4o.onrender.com"
                             val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(android.content.Intent.EXTRA_SUBJECT, item.displayTitle())
