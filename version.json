@@ -1,9 +1,9 @@
 {
-  "versionCode": 21,
-  "versionName": "1.0.20",
-  "releaseDate": "2026-12-18",
-  "releaseTime": "19:19",
+  "versionCode": 22,
+  "versionName": "1.0.21",
+  "releaseDate": "2026-12-23",
+  "releaseTime": "01:21",
   "url": "https://github.com/VIP-Hoster/moviebox-android/releases/latest/download/MovieBoxCloud.apk",
-  "notes": "\u2022 Use /api/stream-info for direct Drive streaming with Render fallback",
+  "notes": "\u2022 Switch backend URL to backup Render deployment",
   "force": false
 }
